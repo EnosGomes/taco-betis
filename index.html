@@ -41,7 +41,7 @@
     <fieldset><legend>Quem começa com os tacos</legend><div class="seg" id="sBate"></div></fieldset>
     <fieldset><legend>Dificuldade dos bots</legend><div class="seg" id="sNivel"></div></fieldset>
     <fieldset class="larga"><legend>Cores dos times</legend><div class="seg" id="sCor"></div></fieldset></div></section>
-  <footer><button id="voltarPasso" type="button" hidden>Voltar</button><button id="jogar" class="forte" type="submit" hidden>Continuar</button><button id="btLoja" type="button">Loja</button><button id="btComo" type="button">Como se joga</button><button id="btOpc" type="button">Opções</button></footer>
+  <footer><button id="voltarPasso" type="button" hidden>Voltar</button><button id="jogar" class="forte" type="submit" hidden>Continuar</button><button id="btLoja" type="button">Loja</button><button id="btComo" type="button">Como se joga</button><button id="btOpc" type="button">Opções</button><button id="maisJogos" type="button" onclick="location.href='https://enosgomes.github.io/tito-games/'">Mais jogos</button><versao-tito class="nota" jogo="taco-betis"></versao-tito></footer>
 </form></main>
 
 <section id="loja" hidden aria-labelledby="tl"><div id="lojaPainel">
@@ -87,7 +87,8 @@
   <label class="reg" for="camEixo"><span>Eixo (giro)</span><output id="oEixo" for="camEixo"></output><input id="camEixo" type="range" min="-60" max="60" step="1"></label>
   <label class="reg" for="camAng"><span>Inclinação</span><output id="oAng" for="camAng"></output><input id="camAng" type="range" min="-10" max="80" step="1"></label>
   <div class="pe"><button id="camPadrao" type="button">Voltar ao padrão</button><button id="camPronto" class="forte fecha" type="button">Pronto</button></div></section>
-<section id="fim" hidden aria-labelledby="ft"><h2 id="ft"></h2><div id="barrona"><i><b></b></i><i><b></b></i></div><p id="ganhos"></p><div id="listas" hidden></div><div id="fimBts" hidden><button id="deNovo" class="forte" type="button">Jogar de novo</button><button id="mudar" type="button">Voltar ao menu</button></div></section>
+<section id="fim" hidden aria-labelledby="ft"><h2 id="ft"></h2><div id="barrona"><i><b></b></i><i><b></b></i></div><p id="ganhos"></p><div id="listas" hidden></div><div id="fimBts" hidden><button id="deNovo" class="forte" type="button">Jogar de novo</button><button id="mudar" type="button">Voltar ao menu</button><button type="button" onclick="location.href='https://enosgomes.github.io/tito-games/'">Mais jogos no Tito Games</button></div></section>
+<script async src="https://enosgomes.github.io/tito-games/js/versao.js"></script>
 <noscript><p>Ative o JavaScript do navegador para jogar.</p></noscript>
 <script type="module">
 /* cada etapa que termina põe mais um pouco de areia na garrafa */

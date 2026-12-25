@@ -43,3 +43,6 @@ body:is([data-n="2"],[data-n="3"],[data-n="4"]) .dica{font-size:17px;padding:6px
 #replay{position:fixed;inset:0;pointer-events:none;z-index:3;border-block:clamp(26px,8vh,64px) solid var(--ink)}#replay b{position:absolute;left:calc(18px + var(--sl));top:14px;display:flex;align-items:center;gap:10px;font:900 34px/1 var(--t);color:#fff;text-shadow:0 3px 0 var(--ink),0 0 12px var(--ink)}#replay b::before{content:'';width:18px;height:18px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 3px #fff;animation:pisca 1s steps(2) infinite}@keyframes pisca{50%{opacity:.25}}#replay button{position:absolute;right:calc(18px + var(--sr));bottom:14px;pointer-events:auto}
 /* confirmação antes de perder a partida */
 #certeza{width:min(460px,calc(100% - 28px))}#certeza p{font-size:17px}#certeza button{background:#efe6d6;font-size:22px;min-height:54px}#certeza #certezaSim{background:#d92b1f;color:#fff}#pausa>#sair{grid-column:auto}
+
+/* volta ao portal Tito Games (só no primeiro passo do menu) e versão contada pelo GitHub */
+#menu footer:not(:has(#jogar[hidden])) :is(#maisJogos,versao-tito),versao-tito:empty{display:none}#menu footer:has(#jogar[hidden]){flex-wrap:wrap}#menu footer versao-tito{align-self:center}@media(max-width:560px){#menu footer versao-tito{font-size:14px;padding:3px 10px}}#fimBts{flex-wrap:wrap;justify-content:center}
