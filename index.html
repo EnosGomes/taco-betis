@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Taco Betis</title>
+<meta name="claude:search" content="Taco Betis, a brincadeira de rua brasileira também chamada de taco, bets ou bete-ombro, em 3D e em terceira pessoa. Duas duplas de crianças: uma defende garrafas PET cheias de areia com tacos de madeira, a outra arremessa a bola. Quem rebate corre e bate os tacos em X, 10 pontos cada; garrafa derrubada vale 50 e acaba o jogo. Tem dia, noite com postes e luar, moedas e loja de tacos, bolas e roupas. Tela dividida para 1 a 4 pessoas, com bots, controle, teclado ou toque. Parente do críquete.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/taco-betis.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
+</head>
+<body data-fase="carrega">
+<canvas id="tela" tabindex="-1" aria-label="Rua em 3D com duas duplas jogando taco"></canvas>
+<div id="carregando" role="status"><style>#carregando{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;background:#ffb52e;color:#231632;z-index:20;text-align:center;padding:20px}#carregando svg{width:min(270px,58vw,46vh);overflow:visible}#nivel{transform:translateY(calc((100 - var(--p,0))*1.72px));transition:transform .12s linear}#cPct{font:900 74px/1 var(--t);font-variant-numeric:tabular-nums}#cTxt{font:400 30px/1.1 var(--t);margin:0}</style>
+<svg viewBox="0 0 240 300" aria-hidden="true"><defs><clipPath id="corpo"><path d="M104 40h32v22c0 16 30 26 30 58v132q0 18-18 18H92q-18 0-18-18V120c0-32 30-42 30-58z"/></clipPath></defs>
+<g stroke="#231632" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"><path d="M22 286L78 176M218 286L162 176" stroke-width="30"/><path d="M22 286L78 176M218 286L162 176" stroke="#dfae70" stroke-width="14"/><path d="M104 40h32v22c0 16 30 26 30 58v132q0 18-18 18H92q-18 0-18-18V120c0-32 30-42 30-58z" fill="#d6f5df"/></g>
+<g clip-path="url(#corpo)"><g id="nivel"><path d="M60 92q16-9 32 0t32 0t32 0t32 0V330H60z" fill="#d8a964"/><path d="M60 92q16-9 32 0t32 0t32 0t32 0v10H60z" fill="#efc88c"/></g><rect x="66" y="150" width="110" height="52" fill="#e8352b"/><rect x="66" y="170" width="110" height="12" fill="#fffaf0"/></g>
+<path d="M104 40h32v22c0 16 30 26 30 58v132q0 18-18 18H92q-18 0-18-18V120c0-32 30-42 30-58z" fill="none" stroke="#231632" stroke-width="9" stroke-linejoin="round"/><rect x="98" y="16" width="44" height="26" rx="7" fill="#1f5fd0" stroke="#231632" stroke-width="8"/><path d="M92 128v104" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".6"/></svg>
+<b id="cPct">0%</b><p id="cTxt">Carregando ...</p>
+<script>{ let alvo = 0, mostra = 0, liga = 0; const c = document.getElementById('carregando'), n = document.getElementById('cPct'); const anda = () => { mostra += Math.max(.6, (alvo - mostra) * .16); if (mostra >= alvo) mostra = alvo; n.textContent = Math.round(mostra) + '%'; c.style.setProperty('--p', mostra); liga = mostra < alvo ? requestAnimationFrame(anda) : 0; }; /* espera a garrafa encher de areia antes de abrir o jogo */ window.cargaCheia = async () => { const t = performance.now(); while (mostra < 100 && performance.now() - t < 2500) await new Promise(r => setTimeout(r, 30)); await new Promise(r => setTimeout(r, 350)); }; window.carga = (p, zera) => { if (zera) mostra = 0; alvo = p; if (!liga) liga = requestAnimationFrame(anda); }; }</script></div>
+
+<div id="huds" hidden></div>
+<div id="placar" hidden><div class="linha"><b id="pt1">0</b><div id="barra"><i></i><i></i></div><b id="pt2">0</b></div><b id="tempo"></b></div>
+<canvas id="mapinha" hidden aria-hidden="true"></canvas>
+<b id="fps" hidden></b>
+<div id="replay" hidden><b>Replay</b><button id="pulaReplay" type="button">Pular</button></div>
+<div id="entre" role="status" hidden></div>
+<b id="grito" role="status" hidden></b>
+<button id="btPausa" type="button" aria-label="Pausar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M17 5v14"/></svg></button>
+<button id="btCam" type="button" aria-label="Câmera" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
+<div id="toque" hidden><div class="vara"><i></i></div><button data-b="tiro" type="button">Taco</button><button data-b="desl" type="button">Corre</button><button data-b="pulo" type="button">Pula</button><button data-b="tab" type="button">Placar</button></div>
+
+<main id="menu" hidden><form id="opcoes" data-passo="1">
+  <header><h1>Taco Betis</h1><ol id="trilha"><li>Jogadores</li><li>Conexão</li><li>Partida</li></ol><span class="saldo" title="Suas moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#ffc52e" stroke="#231632" stroke-width="2"/><path d="M10 5h4v2.500c0 1.500 2 2.200 2 4.500v6H8v-6c0-2.300 2-3 2-4.500z" fill="#c27a00"/></svg><b>0</b></span></header>
+  <section id="p1"><h2>Quantas pessoas vão jogar?</h2><div id="quantos"></div><p class="nota">São 2 contra 2. Bots completam as duplas.</p></section>
+  <section id="p2" hidden><div class="topo"><h2>Como cada pessoa vai se conectar?</h2><div id="times" role="group" aria-label="Nomes das equipes"></div></div><div id="vagas"></div><p id="dicaVagas" class="nota"></p></section>
+  <section id="p3" hidden><h2>Detalhes da partida</h2><div id="ajustes">
+    <fieldset class="larga"><legend>Mapa</legend><div class="seg" id="sMapa"></div></fieldset>
+    <fieldset><legend>Hora</legend><div class="seg" id="sHora"></div></fieldset>
+    <fieldset><legend>Partida</legend><div class="seg" id="sJogos"></div></fieldset>
+    <fieldset><legend>Quem começa com os tacos</legend><div class="seg" id="sBate"></div></fieldset>
+    <fieldset><legend>Dificuldade dos bots</legend><div class="seg" id="sNivel"></div></fieldset>
+    <fieldset class="larga"><legend>Cores dos times</legend><div class="seg" id="sCor"></div></fieldset></div></section>
+  <footer><button id="voltarPasso" type="button" hidden>Voltar</button><button id="jogar" class="forte" type="submit" hidden>Continuar</button><button id="btLoja" type="button">Loja</button><button id="btComo" type="button">Como se joga</button><button id="btOpc" type="button">Opções</button></footer>
+</form></main>
+
+<section id="loja" hidden aria-labelledby="tl"><div id="lojaPainel">
+  <div class="lojaTopo"><h2 id="tl">Loja</h2><span class="saldo"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#ffc52e" stroke="#231632" stroke-width="2"/><path d="M10 5h4v2.500c0 1.500 2 2.200 2 4.500v6H8v-6c0-2.300 2-3 2-4.500z" fill="#c27a00"/></svg><b>0</b></span><button id="lojaFecha" type="button">Voltar</button></div>
+  <div class="seg" id="abas"></div>
+  <div id="quemVeste" hidden><span>Usando</span><button id="qvAntes" type="button" aria-label="Personagem anterior">‹</button><img id="qvFoto" alt=""><b id="qvNome"></b><button id="qvDepois" type="button" aria-label="Próximo personagem">›</button></div>
+  <div id="itens"></div>
+  <div class="lojaPe"><div><b id="lojaNome"></b><p id="lojaTxt"></p><div id="lojaEf"></div></div><button id="lojaAcao" class="forte" type="button"></button></div></div></section>
+<section id="como" class="cartaz" hidden aria-labelledby="tc"><h2 id="tc">Como se joga</h2>
+  <ul><li><b>Dois times.</b> Um defende as garrafas com os tacos, o outro arremessa a bola para derrubar.</li><li><b>Garrafa no chão acaba o jogo:</b> quem derrubou leva 50 pontos e os times trocam de lugar.</li><li><b>Rebateu?</b> Os dois batedores correm e batem os tacos no meio, formando um X. Cada batida vale 10 pontos. Com 50, ganham o jogo.</li><li><b>Para pontuar de novo,</b> chegue ao outro círculo. Lá você escolhe: corre outra vez ou fica guardando a garrafa.</li><li><b>Garrafa aberta:</b> sem batedor no círculo, quem está com a bola pode derrubar de qualquer lugar.</li><li><b>Garrafa guardada:</b> com um batedor no círculo, só dá para derrubar arremessando do outro lado, e ele pode rebater.</li><li><b>Fim da corrida:</b> batedores nos círculos e bola de volta. Quem arremessa ocupa um círculo e o colega vai para o que sobrou.</li><li><b>Hora certa:</b> bata quando o anel fechar na mira. Cedo ou tarde demais, a bola sai fraca e torta.</li><li><b>Arremesso:</b> segure, solte na faixa amarela e ande de lado para dar efeito.</li><li><b>Moedas:</b> batidas, rebatidas, garrafas e vitórias viram moedas para gastar na loja.</li></ul>
+  <div class="scroll"><table><thead><tr><th></th><th>Teclado e mouse</th><th>Teclado, setas</th><th>Controle</th></tr></thead><tbody id="tabela"></tbody></table></div>
+  <button class="forte fecha" type="button">Entendi</button></section>
+<section id="opc" class="cartaz" hidden aria-labelledby="to"><h2 id="to">Opções</h2>
+  <label class="reg" for="sens"><span>Velocidade da câmera</span><input id="sens" type="range" min="0.4" max="2" step="0.1"></label>
+  <label class="chk" for="inv"><input id="inv" type="checkbox"><span>Inverter câmera para cima e para baixo</span></label>
+  <label class="chk" for="ajuda"><input id="ajuda" type="checkbox"><span>Ajuda de mira no controle, no toque e nas setas</span></label>
+  <label class="chk" for="comReplay"><input id="comReplay" type="checkbox"><span>Mostrar o replay da última jogada</span></label>
+  <fieldset><legend>Tela dividida em dois</legend><div class="seg" id="sDiv"></div></fieldset>
+  <div class="pe"><button id="oSom" type="button">Som</button><button id="oGraf" type="button">Gráficos</button></div>
+  <button class="forte fecha" type="button">Pronto</button></section>
+<section id="menuSom" class="cartaz" hidden aria-labelledby="ts"><h2 id="ts">Som</h2>
+  <div class="canal"><label class="chk" for="fxLiga"><input id="fxLiga" type="checkbox"><span>Efeitos</span></label><output id="oFx" for="volFx"></output><input id="volFx" type="range" min="0" max="1.5" step="0.05" aria-label="Volume dos efeitos"></div>
+  <div class="canal"><label class="chk" for="musLiga"><input id="musLiga" type="checkbox"><span>Música</span></label><output id="oMus" for="volMus"></output><input id="volMus" type="range" min="0" max="1.6" step="0.05" aria-label="Volume da música"></div>
+  <fieldset><legend>Música da partida</legend><div class="seg quebra" id="sFaixa"></div></fieldset>
+  <button class="forte fecha" type="button">Pronto</button></section>
+<section id="menuGraf" class="lateral" hidden aria-labelledby="tg"><h2 id="tg">Gráficos</h2>
+  <fieldset><legend>Qualidade</legend><div class="seg" id="gNivel"><button type="button" data-v="leve">Leve</button><button type="button" data-v="medio">Médio</button><button type="button" data-v="alto">Alto</button><button type="button" data-v="ultra">Ultra</button></div></fieldset>
+  <label class="reg" for="gNit"><span>Nitidez</span><output id="ogNit" for="gNit"></output><input id="gNit" type="range" min="0.4" max="1.4" step="0.05"></label>
+  <fieldset><legend>Sombras</legend><div class="seg" id="gSombra"><button type="button" data-v="0">Sem</button><button type="button" data-v="1">Leves</button><button type="button" data-v="2">Boas</button><button type="button" data-v="3">Finas</button></div></fieldset>
+  <label class="reg" for="gCap"><span>Capim</span><output id="ogCap" for="gCap"></output><input id="gCap" type="range" min="0" max="1" step="0.05"></label>
+  <label class="reg" for="gPar"><span>Poeira</span><output id="ogPar" for="gPar"></output><input id="gPar" type="range" min="0.1" max="1.5" step="0.1"></label>
+  <label class="reg" for="gBri"><span>Brilho</span><output id="ogBri" for="gBri"></output><input id="gBri" type="range" min="0.6" max="1.7" step="0.02"></label>
+  <label class="chk" for="gAuto"><input id="gAuto" type="checkbox"><span>Baixar a nitidez sozinho se travar</span></label>
+  <label class="chk" for="gFps"><input id="gFps" type="checkbox"><span>Mostrar quadros por segundo</span></label>
+  <button class="forte fecha" type="button">Pronto</button></section>
+<section id="menuCtrl" class="cartaz" hidden aria-labelledby="tk"><h2 id="tk">Controles</h2><div id="ctrls"></div><p id="semPad">Nenhum controle de videogame encontrado. Conecte e aperte qualquer botão nele.</p>
+  <button class="forte fecha" type="button">Pronto</button></section>
+<section id="pausa" class="cartaz" hidden aria-labelledby="tp"><h2 id="tp">Pausado</h2><p id="porque"></p><button id="voltar" class="forte" type="button">Continuar</button><button id="pCtrl" type="button">Controles</button><button id="pSom" type="button">Som</button><button id="pGraf" type="button">Gráficos</button><button id="pCam" type="button">Câmera</button><button id="pOpc" type="button">Opções</button><button id="pComo" type="button">Como se joga</button><button id="reiniciar" type="button">Reiniciar</button><button id="sair" type="button">Sair para o menu</button></section>
+<section id="certeza" class="cartaz" role="alertdialog" hidden aria-labelledby="tz" aria-describedby="tzTxt"><h2 id="tz"></h2><p id="tzTxt">Tem certeza? Todo o progresso da partida atual será perdido. Suas moedas e compras continuam guardadas.</p><div class="pe"><button class="fecha" type="button">Cancelar</button><button id="certezaSim" type="button"></button></div></section>
+<section id="camera" hidden aria-labelledby="tcam"><h2 id="tcam">Câmera</h2><div class="seg" id="camQuem" hidden></div>
+  <fieldset><legend>Zoom</legend><div id="visoes"><label><input type="radio" name="visao" id="v-perto" value="perto"><span>Perto</span></label><label><input type="radio" name="visao" id="v-padrao" value="padrao"><span>Padrão</span></label><label><input type="radio" name="visao" id="v-longe" value="longe"><span>Longe</span></label><label><input type="radio" name="visao" id="v-aerea" value="aerea"><span>Aérea</span></label></div></fieldset>
+  <label class="reg" for="camDist"><span>Distância</span><output id="oDist" for="camDist"></output><input id="camDist" type="range" min="1.6" max="16" step="0.1"></label>
+  <label class="reg" for="camEixo"><span>Eixo (giro)</span><output id="oEixo" for="camEixo"></output><input id="camEixo" type="range" min="-60" max="60" step="1"></label>
+  <label class="reg" for="camAng"><span>Inclinação</span><output id="oAng" for="camAng"></output><input id="camAng" type="range" min="-10" max="80" step="1"></label>
+  <div class="pe"><button id="camPadrao" type="button">Voltar ao padrão</button><button id="camPronto" class="forte fecha" type="button">Pronto</button></div></section>
+<section id="fim" hidden aria-labelledby="ft"><h2 id="ft"></h2><div id="barrona"><i><b></b></i><i><b></b></i></div><p id="ganhos"></p><div id="listas" hidden></div><div id="fimBts" hidden><button id="deNovo" class="forte" type="button">Jogar de novo</button><button id="mudar" type="button">Voltar ao menu</button></div></section>
+<noscript><p>Ative o JavaScript do navegador para jogar.</p></noscript>
+<script type="module">
+/* cada etapa que termina põe mais um pouco de areia na garrafa */
+try {
+  let n = 26; carga(6); await import('three'); carga(24);
+  await Promise.all(['pecas', 'casas', 'texturas', 'boneco', 'som', 'capim', 'regras', 'controles', 'objetos', 'roupas', 'arena', 'itens', 'cofre'].map(m => import(`./js/${m}.js`).then(() => carga(n++)))); carga(35);
+  await import('./js/jogo.js');
+} catch (e) { console.error(e); const c = document.getElementById('carregando'); c.hidden = false; document.getElementById('cPct').hidden = true; document.getElementById('cTxt').textContent = 'O 3D não abriu neste aparelho. Atualize o navegador ou tente em outro.'; }
+</script>
+</body>
+</html>
