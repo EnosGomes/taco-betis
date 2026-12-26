@@ -15,10 +15,12 @@ export function garrafa() {
 /* bola de borracha, com costura para dar para ver o giro */
 export function bola() { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.SphereGeometry(.11, 26, 18), new THREE.MeshStandardMaterial({ color: '#d9f227', roughness: .75, emissive: '#a8c400', emissiveIntensity: .35 })), b = new THREE.Mesh(new THREE.TorusGeometry(.109, .009, 6, 40), new THREE.MeshStandardMaterial({ color: '#fffaf0' })); a.castShadow = true; g.add(a, b); return g; }
 /* giz no chão: um círculo em cada base e o X no meio */
-export function giz(cx, cz, L, R) {
-  const t = 2048, h = 512, c = document.createElement('canvas'); c.width = t; c.height = h; const x = c.getContext('2d'), W = 2 * (L + R + .3), k = t / W, H = h / k; x.lineCap = 'round'; const X = v => (v + W / 2) * k, Y = v => (v + H / 2) * k, risca = (f, w) => { for (let i = 0; i < 5; i++) { x.strokeStyle = `rgba(255,252,240,${.4 + Math.random() * .2})`; x.lineWidth = w * k * (.5 + Math.random() * .6); x.beginPath(); f(() => (Math.random() - .5) * .05); x.stroke(); } };
+export function giz(cx, cz, L, R, linha) {
+  const t = 2048, h = 512, c = document.createElement('canvas'); c.width = t; c.height = h; const x = c.getContext('2d'), W = 2 * (L + Math.max(R, linha) + .3), k = t / W, H = h / k; x.lineCap = 'round'; const X = v => (v + W / 2) * k, Y = v => (v + H / 2) * k, risca = (f, w) => { for (let i = 0; i < 5; i++) { x.strokeStyle = `rgba(255,252,240,${.4 + Math.random() * .2})`; x.lineWidth = w * k * (.5 + Math.random() * .6); x.beginPath(); f(() => (Math.random() - .5) * .05); x.stroke(); } };
   for (const s of [-1, 1]) risca(j => { for (let a = 0; a <= 6.4; a += .2) { const r = R + j(); x[a ? 'lineTo' : 'moveTo'](X(s * L + Math.cos(a) * r), Y(Math.sin(a) * r)); } }, .09);
   for (const s of [-1, 1]) risca(j => { x.moveTo(X(-.6 + j()), Y(-.6 * s + j())); x.lineTo(X(.6 + j()), Y(.6 * s + j())); }, .13);
+  /* linha do arremesso, dos dois lados */
+  for (const s of [-1, 1]) risca(j => { for (let z = -2.35; z <= 2.36; z += .47) x[z === -2.35 ? 'moveTo' : 'lineTo'](X(s * (L + linha) + j() * .6), Y(z)); }, .2);
   const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; m.anisotropy = 8; const g = new THREE.Mesh(new THREE.PlaneGeometry(W, H).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ map: m, transparent: true, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); g.position.set(cx, .085, cz); g.receiveShadow = true; return g;
 }
 /* etiqueta */

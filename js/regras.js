@@ -10,6 +10,8 @@ export const giro = (a, b) => atan2(sin(b - a), cos(b - a)), acaso = (a, b) => a
 export const BATIDA = 10, META = 50; /* pontos de cada batida; quem chega à META ganha. Derrubar a garrafa vale a META inteira */
 export const L = 8.4;              /* distância do meio até cada garrafa, em metros */
 export const RODA = 1.25;          /* raio do círculo da base */
+export const LINHA = 1.55;         /* a linha do arremesso fica a esta distância da garrafa, para trás */
+export const PEGA = 1.45, TEMPOPEGA = .3; /* alcance da mão ao apertar agarrar, em metros, e por quanto tempo ela fica aberta */
 export const MEIO = 2.2;           /* até onde do meio a batida vale */
 export const ANDA = 5.2, CORRE = 6.8, FOLEGO = 2.8, RECUPERA = 5;
 export const TACADA = .34, CERTO = .13, ALCANCE = 1.05;  /* duração do golpe, instante perfeito e alcance do taco */
@@ -25,7 +27,7 @@ export const NIVEIS = {
 export const TACO0 = { forca: 1, alcance: 1, janela: 1, peso: 1 }, BOLA0 = { v: 1, quica: 1, atrito: 1, efeito: 1, raio: 1 }, ACC0 = { pega: 1, folego: 1, mira: 1, corre: 1 };
 /* moedas da partida */
 export const moedasDe = (e, jogos, venceu, nivel) => Math.round((e.batidas * 6 + e.rebateu * 2 + e.derrubou * 25 + e.pegou + jogos * 10 + (venceu ? 40 : 15)) * ({ facil: .7, medio: 1, dificil: 1.4 }[nivel] || 1));
-const NADA = () => ({ mx: 0, mz: 0, tiro: false, desl: false, pulo: false });
+const NADA = () => ({ mx: 0, mz: 0, tiro: false, desl: false, pulo: false, pega: false });
 
 export class Jogo {
   constructor(arena, campo, ev, op = {}) {
@@ -36,7 +38,7 @@ export class Jogo {
   }
   get defende() { return 3 - this.bate; }
   entra(o) {
-    const k = this.gente.filter(e => e.eq === o.eq).length, e = { id: this.gente.length, nome: '', humano: null, x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, chao: true, noAr: 0, r: 0, ar: 1, golpe: 0, tacada: 0, choca: 0, carga: 0, sobe: 1, base: k ? 1 : -1, de: 0, livre: true, semPega: 0, batidas: 0, rebateu: 0, derrubou: 0, pegou: 0, mirar: { x: 0, y: 1, z: 0 }, inp: NADA(), bot: { rota: [], tr: 0 }, T: TACO0, B: BOLA0, A: ACC0, ...o };
+    const k = this.gente.filter(e => e.eq === o.eq).length, e = { id: this.gente.length, nome: '', humano: null, x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, chao: true, noAr: 0, r: 0, ar: 1, golpe: 0, tacada: 0, choca: 0, carga: 0, agarra: 0, agT: 0, sobe: 1, base: k ? 1 : -1, de: 0, livre: true, semPega: 0, batidas: 0, rebateu: 0, derrubou: 0, pegou: 0, mirar: { x: 0, y: 1, z: 0 }, inp: NADA(), bot: { rota: [], tr: 0 }, T: TACO0, B: BOLA0, A: ACC0, ...o };
     this.gente.push(e); return e;
   }
   /* põe todo mundo no lugar de uma vez, no começo */
@@ -46,7 +48,7 @@ export class Jogo {
   garrafa(s) { return this.garrafas[s < 0 ? 0 : 1]; }
   get arremessa() { return this.gente.find(e => e.eq === this.defende && e.base === this.lado); }
   get batedor() { return this.gente.find(e => e.eq === this.bate && e.base === -this.lado); }
-  lugar(e) { const s = e.base; if (this.taco(e)) return { x: this.cx + s * (L - .95), z: this.cz + s * .72 }; return s === this.lado ? { x: this.cx + s * (L + 1.7), z: this.cz - s * .95 } : { x: this.cx + s * (L + 2.7), z: this.cz - s * .35 }; }
+  lugar(e) { const s = e.base; if (this.taco(e)) return { x: this.cx + s * (L - .95), z: this.cz + s * .72 }; return s === this.lado ? { x: this.cx + s * (L + LINHA + .55), z: this.cz - s * .95 } : { x: this.cx + s * (L + 2.8), z: this.cz - s * .35 }; }
   olhaMeio(e) { const s = e.base; e.mirar = { x: this.cx - s * L, y: .5, z: this.cz }; e.r = atan2(e.mirar.x - e.x, e.mirar.z - e.z); }
 
   /* ---------- fases ---------- */
@@ -66,7 +68,7 @@ export class Jogo {
   passo(dt) {
     this.t0 += dt; this.tf += dt; if (this.fase === 'fim') { /* acabou, mas a bola ainda rola e quem corria vai parando */ for (const e of this.gente) { e.golpe = max(0, e.golpe - dt); e.tacada = max(0, e.tacada - dt); e.choca = max(0, e.choca - dt); this.anda(e, NADA(), dt); } this.voa(dt); for (const g of this.garrafas) g.ang += ((g.caida ? 1 : 0) - g.ang) * min(1, dt * 13); return; }
     for (const e of this.gente) if (!e.humano) this.pensa(e, dt);
-    for (const e of this.gente) { e.semPega = max(0, e.semPega - dt); e.golpe = max(0, e.golpe - dt); e.choca = max(0, e.choca - dt); if (this.fase === 'arruma') this.volta(e, dt); else this.anda(e, e.inp, dt); }
+    for (const e of this.gente) { e.semPega = max(0, e.semPega - dt); e.agarra = max(0, e.agarra - dt); e.golpe = max(0, e.golpe - dt); e.choca = max(0, e.choca - dt); if (this.fase === 'arruma') this.volta(e, dt); else this.anda(e, e.inp, dt); }
     if (this.fase === 'arruma') { const b = this.bola, a = this.arremessa, k = min(1, this.tf / .8); b.x = b.de.x + (a.x - b.de.x) * k; b.z = b.de.z + (a.z - b.de.z) * k; b.y = b.de.y + (1 - b.de.y) * k + sin(k * PI) * 2.2; if (k >= 1) b.dono = a; if (this.tf > .5) for (const g of this.garrafas) g.caida = false; if (this.tf > (this.ja ? 1 : 1.5) && this.gente.every(e => e.chegou) || this.tf > 4.5) { for (const e of this.gente) { const p = this.lugar(e); e.x = p.x; e.z = p.z; e.y = 0; } this.pronto(); } }
     else { for (const e of this.gente) this.age(e, dt); this.voa(dt / 2); if (this.fase !== 'arruma' && this.fase !== 'fim') this.voa(dt / 2); if (this.fase === 'solta') this.corrida(dt); if (this.fase === 'voo' && this.tf > 2.6) this.encerra('passou'); if (this.fase === 'solta' && this.tf > LONGA) this.encerra('perdida'); }
     for (const g of this.garrafas) { g.ang += ((g.caida ? 1 : 0) - g.ang) * min(1, dt * 13); g.treme = max(0, g.treme - dt); }
@@ -89,12 +91,14 @@ export class Jogo {
     const an = hypot(e.vx, e.vz), f = e.humano || !an || e.carga > 0 || this.fase === 'arremesso' || this.fase === 'voo' ? atan2(e.mirar.x - e.x, e.mirar.z - e.z) : atan2(e.vx, e.vz); e.r += giro(e.r, f) * min(1, dt * 15);
   }
   /* antes da bola valer, cada um fica no seu pedaço */
-  limita(e) { if (this.fase !== 'arremesso' && this.fase !== 'voo') return; const s = e.base, u = (e.x - this.cx) * s, v = e.z - this.cz; let a, b, w; if (this.taco(e)) { a = L - 1.9; b = L + .6; w = 1.6; } else { a = L + 1.35; b = L + 3.4; w = 2.2; } e.x = this.cx + s * max(a, min(b, u)); e.z = this.cz + max(-w, min(w, v)); }
+  limita(e) { if (this.fase !== 'arremesso' && this.fase !== 'voo') return; const s = e.base, u = (e.x - this.cx) * s, v = e.z - this.cz; let a, b, w; if (this.taco(e)) { a = L - 1.9; b = L + .6; w = 1.6; } else { a = L + LINHA + .3; b = L + 3.8; w = 2.2; } /* arremesso: sempre atrás da linha */ e.x = this.cx + s * max(a, min(b, u)); e.z = this.cz + max(-w, min(w, v)); }
 
   /* ---------- botão: taco para um time, braço para o outro ---------- */
   age(e, dt) {
     const i = e.inp, b = this.bola; if (e.tacada > 0) { const t = e.tacada; e.tacada = max(0, e.tacada - dt); if (this.vindo(e)) this.contato(e, TACADA - t); }
     if (this.taco(e)) { if (i.tiro && !e.segurou && e.tacada <= 0 && !(e.pausaT > this.t0) && this.fase !== 'arremesso') { e.tacada = TACADA; e.pausaT = this.t0 + .62; this.ev.tacada?.(e); } else if (i.tiro && !e.segurou && this.fase === 'arremesso' && e.tacada <= 0) { e.tacada = TACADA; this.ev.tacada?.(e, true); } e.segurou = i.tiro; return; }
+    /* agarrar: a mão abre por um instante e pega a bola que estiver ao alcance. Errou, espera um pouco */
+    if (i.pega && !e.pegAntes && b.dono !== e && !(e.agT > this.t0)) { e.agarra = TEMPOPEGA; e.agT = this.t0 + .5; this.ev.agarra?.(e); } e.pegAntes = i.pega;
     if (b.dono !== e) { e.carga = 0; e.segurou = i.tiro; return; }
     const vale = this.fase === 'arremesso' || this.fase === 'solta';
     if (vale && i.tiro && (e.carga > 0 || !e.segurou)) { if (!e.carga) e.sobe = 1; e.carga += e.sobe * dt / .85; if (e.carga >= 1) { e.carga = 1; e.sobe = -1; } if (e.carga < .06 && e.sobe < 0) e.sobe = 1; e.carga = max(.02, e.carga); }
@@ -112,6 +116,8 @@ export class Jogo {
   /* há um batedor dentro do círculo desta garrafa? */
   dentro(e, g) { return hypot(e.x - g.x, e.z - g.z) < RODA + .1; }
   guarda(g) { return this.time(this.bate).find(e => this.dentro(e, g)); }
+  /* a bola está ao alcance da mão desta pessoa agora? */
+  aoAlcance(e) { const b = this.bola; return !b.dono && !this.taco(e) && e.semPega <= 0 && (this.fase === 'solta' || this.fase === 'voo' && e.base !== this.lado && (b.x - this.cx) * -this.lado >= L) && hypot(b.x - e.x, b.z - e.z) < PEGA * e.A.pega && b.y - e.y < 1.95; }
   /* quem está do lado s pode derrubar a garrafa g? */
   pode(g, s) { return !this.guarda(g) || g.s !== s; }
   /* a bola arremessada vem na direção deste batedor? */
@@ -137,7 +143,7 @@ export class Jogo {
     if (b.quem && !this.taco(b.quem)) for (const g of this.garrafas) { if (g.caida || this.fase === 'voo' && g.s === this.lado) continue; const R0 = RB * b.T.raio, sx = b.x - x0, sz = b.z - z0, k = max(0, min(1, ((g.x - x0) * sx + (g.z - z0) * sz) / (sx * sx + sz * sz || 1))), y = y0 + (b.y - y0) * k; if (hypot(x0 + sx * k - g.x, z0 + sz * k - g.z) > .15 + R0 || y > .7 + R0 || hypot(b.vx, b.vz) < 1.5) continue;
       if (this.pode(g, b.deS)) { this.cai(g, b); return; } if (g.treme > 0) continue; /* protegida: a bola bate e volta */ g.treme = .5; const n = atan2(b.x - g.x, b.z - g.z), v = hypot(b.vx, b.vz) * .35; b.vx = sin(n) * v; b.vz = cos(n) * v; this.ev.protegida?.(g, b.quem); }
     /* mãos */
-    for (const e of this.gente) { if (this.taco(e) || e.semPega > 0 || b.dono) continue; if (this.fase === 'voo' && (e.base === this.lado || (b.x - this.cx) * -this.lado < L + .3)) continue; if (hypot(b.x - e.x, b.z - e.z) > (e.humano ? .95 : .8) * e.A.pega || b.y - e.y > 1.95 || b.y < e.y - .3) continue; b.dono = e; e.segurou = e.inp.tiro; e.bot.pensa = acaso(.1, .3) + this.N.reage * .4; e.pegou++; this.ev.pega?.(e); if (this.fase === 'voo') this.encerra('passou', e); break; }
+    for (const e of this.gente) { if (this.taco(e) || e.semPega > 0 || b.dono) continue; if (this.fase === 'voo' && (e.base === this.lado || (b.x - this.cx) * -this.lado < L + .3)) continue; if (e.humano && e.agarra <= 0) continue; if (hypot(b.x - e.x, b.z - e.z) > (e.humano ? PEGA : .8) * e.A.pega || b.y - e.y > 1.95 || b.y < e.y - .3) continue; b.dono = e; e.agarra = 0; e.segurou = e.inp.tiro; e.bot.pensa = acaso(.1, .3) + this.N.reage * .4; e.pegou++; this.ev.pega?.(e); if (this.fase === 'voo') this.encerra('passou', e); break; }
   }
   /* garrafa no chão: acabou o jogo */
   cai(g, b) { const e = b.quem; g.caida = true; g.dir = atan2(b.vx, b.vz); b.vx = b.vx * .16 + acaso(-1.6, 1.6); b.vz = b.vz * .16 + acaso(-1.6, 1.6); b.vy = 2; b.cx = b.cz = 0; e.derrubou++; this.ev.cai?.(g, e); this.pontos[this.defende] = 0; this.soma(this.defende, META, 'garrafa'); }

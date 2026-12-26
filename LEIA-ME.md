@@ -30,6 +30,7 @@ Depois, troque o `link` do Taco Betis no arquivo `js/jogos.js` do Tito Games por
 - `js/regras.js`: pontos, distâncias, velocidade e dificuldade dos bots
 - `js/itens.js`: tacos, bolas, garrafas, acessórios e preços
 - `js/roupas.js` e `js/boneco.js`: roupas e personagens
+- `js/regras.js`, `LINHA` e `PEGA`: a distância da linha do arremesso e o alcance da mão ao agarrar
 - `js/rede.js`: salas e conexão; `controle.html`: o controle do celular
 - `css/telas.css`: menus, modo escuro e tela de carregando
 - `js/mapas/`: Rua 27 e Sítio do Netto
