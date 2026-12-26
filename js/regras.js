@@ -19,11 +19,14 @@ export const ANDA = 5.2, CORRE = 6.8, FOLEGO = 2.8, RECUPERA = 5;
 export const TACADA = .34, CERTO = .13, ALCANCE = 1.05;  /* duração do golpe, instante perfeito e alcance do taco */
 export const FORCA = [.66, .9];    /* faixa boa da força do arremesso */
 const G = 17, GB = 13, RB = .11, ESPERA = 12, LONGA = 24;
-/* bots. tempo: erro na hora de rebater (s). mira: erro na garrafa (m). reage: demora para correr (s) */
+/* bots
+   tempo: erro na hora de rebater (s)      mira: erro no arremesso (m)         alvo: erro na garrafa aberta (m)
+   longe: de até onde tenta a garrafa (m)  rapido: menor força que usa de perto  reage: demora para agir (s)
+   passo: velocidade                       forca: força do braço e do taco     medo: folga que quer para sair correndo */
 export const NIVEIS = {
-  facil: { nome: 'Fácil', tempo: .16, mira: 1.15, reage: .7, passo: .9, medo: 1.75 },
-  medio: { nome: 'Médio', tempo: .115, mira: .9, reage: .45, passo: 1, medo: 1.7 },
-  dificil: { nome: 'Difícil', tempo: .08, mira: .72, reage: .28, passo: 1.05, medo: 1.75 }
+  facil: { nome: 'Fácil', tempo: .2, mira: .75, alvo: .38, longe: 8, rapido: .55, reage: .55, passo: .92, forca: 1, medo: .9 },
+  medio: { nome: 'Médio', tempo: .16, mira: .48, alvo: .25, longe: 12, rapido: .42, reage: .32, passo: 1.02, forca: 1.08, medo: .8 },
+  dificil: { nome: 'Difícil', tempo: .155, mira: .16, alvo: .07, longe: 18, rapido: .34, reage: .14, passo: 1.15, forca: 1.28, medo: .8 }
 };
 /* o que muda com o taco, a bola e o acessório de cada pessoa */
 export const TACO0 = { forca: 1, alcance: 1, janela: 1, peso: 1 }, BOLA0 = { v: 1, quica: 1, atrito: 1, efeito: 1, raio: 1 }, ACC0 = { pega: 1, folego: 1, mira: 1, corre: 1 };
@@ -61,7 +64,7 @@ export class Jogo {
     b.dono = null; b.rebatida = b.quicou = false; b.cx = b.cz = 0; b.de = { x: b.x, y: b.y, z: b.z }; this.jog = { batidas: 0 }; this.calma = 0; this.ev.arruma?.();
   }
   pronto() { this.fase = 'arremesso'; this.tf = 0; this.n++; for (const e of this.gente) { e.vx = e.vz = 0; this.olhaMeio(e); e.bot.t = acaso(.7, 1.7); e.segurou = e.inp.tiro; } for (const g of this.garrafas) { g.caida = false; } this.bola.dono = this.arremessa; this.bola.T = this.arremessa.B; this.ev.posiciona?.(); }
-  solta() { this.fase = 'solta'; this.tf = 0; for (const e of this.gente) { e.bot.reage = this.N.reage * acaso(.7, 1.3); e.bot.rota = []; e.bot.tr = 0; e.carga = 0; e.segurou = e.inp.tiro; } this.ev.valendo?.(); }
+  solta() { this.fase = 'solta'; this.tf = 0; this.busca = null; this.prevT = 0; this.tVer = 0; this.plano = false; this.tPlano = -1; for (const e of this.gente) { e.bot.reage = this.N.reage * acaso(.7, 1.3); e.bot.rota = []; e.bot.tr = 0; e.carga = 0; e.segurou = e.inp.tiro; } this.ev.valendo?.(); }
   encerra(por, e) { if (this.venceu || this.fase === 'arruma') return; this.ev.encerra?.(por, e, this.jog); this.arruma(); }
   /* novo jogo com os lados trocados */
   troca() { this.venceu = 0; this.pontos = [0, 0, 0]; this.bate = this.defende; for (const e of this.gente) { e.inp = NADA(); e.carga = e.tacada = e.choca = 0; } this.arruma(); }
@@ -110,9 +113,9 @@ export class Jogo {
   }
   /* arremesso com força f (0 a 1): na faixa boa vai reto; fora dela, foge. Andar de lado na hora de soltar dá efeito */
   lanca(e, f) {
-    const b = this.bola, T = b.T, m = e.mirar, fora = max(0, FORCA[0] - f, f - FORCA[1]) / e.A.mira, er = .015 + fora * .085, ox = e.x + sin(e.r) * .35, oz = e.z + cos(e.r) * .35, oy = e.y + 1.25; let dx = m.x - ox, dz = m.z - oz; const d0 = hypot(dx, dz) || 1, an = atan2(dx, dz) + sino() * er, v = (this.fase === 'arremesso' ? 11 + 8 * f : 11 + 11 * f) * T.v, d = min(d0, this.fase === 'arremesso' ? 30 : 6 + 30 * f), t = d / v, ty = max(RB, min(3, m.y));
+    const b = this.bola, T = b.T, m = e.mirar, fora = max(0, FORCA[0] - f, f - FORCA[1]) / e.A.mira, bot = e.humano ? 0 : this.N, er = (.015 + fora * .085) * (bot ? min(1, bot.alvo * 3) : 1), ox = e.x + sin(e.r) * .35, oz = e.z + cos(e.r) * .35, oy = e.y + 1.25; let dx = m.x - ox, dz = m.z - oz; const d0 = hypot(dx, dz) || 1, an = atan2(dx, dz) + sino() * er, v = (this.fase === 'arremesso' ? 11 + 8 * f : 11 + 11 * f) * T.v * (bot ? bot.forca : 1), d = min(d0, this.fase === 'arremesso' ? 30 : 6 + 30 * f), t = d / v, ty = max(RB, min(3, m.y));
     dx = sin(an); dz = cos(an); let ef = 0; if (this.fase === 'arremesso') { const lado = e.vx * -dz + e.vz * dx; ef = e.ef ?? (abs(lado) > .5 ? sign(lado) * 3.2 * T.efeito : 0); e.ef = undefined; }
-    Object.assign(b, { dono: null, quem: e, x: ox, y: oy, z: oz, vx: dx * v - -dz * ef * t / 2, vz: dz * v - dx * ef * t / 2, vy: (ty - oy + .5 * GB * t * t) / t + sino() * fora * 1.5, cx: -dz * ef, cz: dx * ef, rebatida: false, quicou: false, passe: this.fase === 'solta', deS: ox < this.cx ? -1 : 1 }); for (const q of this.gente) { q.bot.erro = sino() * this.N.tempo; q.bot.bateu = false; q.bot.rumo = (random() < .5 ? -1 : 1) * acaso(.15, 1); } e.golpe = .32; e.semPega = this.fase === 'arremesso' ? 1.95 : .5; /* quem arremessou demora a se recompor */ this.ev.lanca?.(e, f, ef);
+    Object.assign(b, { dono: null, quem: e, x: ox, y: oy, z: oz, vx: dx * v - -dz * ef * t / 2, vz: dz * v - dx * ef * t / 2, vy: (ty - oy + .5 * GB * t * t) / t + sino() * fora * 1.5 * (bot ? min(1, bot.alvo * 3) : 1), cx: -dz * ef, cz: dx * ef, rebatida: false, quicou: false, passe: this.fase === 'solta', deS: ox < this.cx ? -1 : 1 }); for (const q of this.gente) { q.bot.erro = sino() * this.N.tempo; q.bot.bateu = false; q.bot.rumo = (random() < .5 ? -1 : 1) * acaso(.15, 1); } e.golpe = .32; this.prevT = 0; e.semPega = this.fase === 'arremesso' ? 1.95 : .5; /* quem arremessou demora a se recompor */ this.ev.lanca?.(e, f, ef);
     /* mirou na garrafa da própria frente? */ const mg = this.garrafa(this.lado); b.feio = this.fase === 'arremesso' && hypot(m.x - mg.x, m.z - mg.z) < .8;
     if (this.fase === 'arremesso') { this.fase = 'voo'; this.tf = 0; }
   }
@@ -131,7 +134,7 @@ export class Jogo {
   falta(e) { const b = this.bola, x = e.x + sin(e.r) * .8, z = e.z + cos(e.r) * .8, v = hypot(b.vx, b.vz) || 1, d = ((x - b.x) * b.vx + (z - b.z) * b.vz) / v; return d <= 0 ? -1 : (d - ALCANCE * e.T.alcance * .8) / v - CERTO; }
   contato(e, el) {
     const b = this.bola, T = e.T, u = (el - CERTO) / T.janela; if (b.rebatida || el < .02 || u > .14 || b.y - e.y > 1.75) return; const x = e.x + sin(e.r) * .8, z = e.z + cos(e.r) * .8; if (hypot(b.x - x, b.z - z) > ALCANCE * T.alcance) return;
-    const q = max(0, 1 - abs(u) / .13), m = e.mirar, h = hypot(m.x - e.x, m.z - e.z) || 1, an = atan2(m.x - e.x, m.z - e.z) + u / .13 * .75 + sino() * .12, v = (6.5 + 14 * q ** .8) * T.forca, cima = max(-.5, min(1, (m.y - e.y - .9) / h));
+    const q = max(0, 1 - abs(u) / .13), m = e.mirar, h = hypot(m.x - e.x, m.z - e.z) || 1, an = atan2(m.x - e.x, m.z - e.z) + u / .13 * .75 + sino() * .12, v = (6.5 + 14 * q ** .8) * T.forca * (e.humano ? 1 : sqrt(this.N.forca)), cima = max(-.5, min(1, (m.y - e.y - .9) / h));
     Object.assign(b, { vx: sin(an) * v, vz: cos(an) * v, vy: 1.6 + q * acaso(4, 6.6) + cima * 7, y: max(.35, b.y), cx: 0, cz: 0, rebatida: true, quicou: false, quem: e, passe: false }); e.rebateu++; this.jog.q = q; this.solta(); this.ev.rebate?.(e, q);
   }
 
@@ -162,8 +165,21 @@ export class Jogo {
     /* bola de volta a uma base e os dois batedores guardando as garrafas: todos voltam para os lugares */
     const e = this.bola.dono, calmo = e && this.garrafas.every(g => this.guarda(g)) && this.garrafas.some(g => hypot(e.x - g.x, e.z - g.z) < 3.2); this.calma = calmo && !e.carga ? this.calma + dt : 0; if (this.calma > .7) this.encerra('voltou', e);
   }
-  /* tempo até a bola ameaçar uma garrafa, na conta dos bots */
-  perigo() { const B = this.bola, d = this.time(this.defende); let t = 0, x = B.x, z = B.z; if (!B.dono) { x += B.vx * .8; z += B.vz * .8; t = max(B.y > 2.2 ? .5 : 0, min(...d.map(e => hypot(e.x - x, e.z - z))) / 5.6) + .45; } const g = min(...this.garrafas.map(g => hypot(g.x - x, g.z - z))); return t + .25 + max(0, g - 7) / 9 + min(g, 9) / 17; }
+  /* por onde a bola vai passar nos próximos segundos, contando quiques e paredes */
+  prever() {
+    if (this.prevT > this.t0) return this.prev; this.prevT = this.t0 + .12; const b = this.bola, T = b.T, l = this.prev = [], dt = .05; let { x, y, z, vx, vy, vz } = b; if (b.dono) { l.push({ t: 0, x, y, z }); return l; }
+    for (let i = 0; i < 80; i++) { l.push({ t: i * dt, x, y, z }); vy -= GB * dt; const nx = x + vx * dt, nz = z + vz * dt, q = { x: nx, y: y - .28, z: nz }; this.a.empurra(q, RB); const dx = q.x - nx, dz = q.z - nz, k = hypot(dx, dz); if (k > .003) { const n = (vx * dx + vz * dz) / k; if (n < 0) { vx -= (1 + .62 * T.quica) * n * dx / k; vz -= (1 + .62 * T.quica) * n * dz / k; } } x = q.x; z = q.z; y += vy * dt; const p = this.a.piso(x, z, y, .12) + RB; if (y <= p) { y = p; vy = vy < -1.1 ? -vy * min(.8, .52 * T.quica) : 0; const v = hypot(vx, vz), f = v ? max(0, v - (vy ? .5 : 2.6 * T.atrito * dt)) / v : 0; vx *= f; vz *= f; if (!vy && v < .3) { l.push({ t: (i + 1) * dt, x, y, z }); break; } } }
+    return l;
+  }
+  /* daqui a bola chega na garrafa g com força f, sem bater em nada no caminho? */
+  limpo(e, g, f) { const l = hypot(g.x - e.x, g.z - e.z), d0 = max(.3, l - .35), sx = (g.x - e.x) / l, sz = (g.z - e.z) / l, v = (11 + 11 * f) * e.B.v * this.N.forca, t = d0 / v, vy = (.32 - e.y - 1.25 + .5 * GB * t * t) / t, n = Math.ceil(d0 / .3), q = {}; for (let i = 0; i < n - 1; i++) { const k = i / n * t; q.x = e.x + sx * (.35 + v * k); q.z = e.z + sz * (.35 + v * k); q.y = e.y + 1.25 + vy * k - .5 * GB * k * k; const x = q.x, z = q.z; if (q.y < this.a.piso(x, z, q.y + .3, .12) + RB * .5) return false; q.y -= .28; this.a.empurra(q, RB); if (hypot(q.x - x, q.z - z) > .003) return false; } return true; }
+  /* onde e quando esta pessoa consegue alcançar a bola */
+  chega(e) { const v = CORRE * e.A.corre * (e.humano ? 1 : this.N.passo) * .94, l = this.prever(); for (const p of l) if (p.t >= e.semPega && p.y - e.y < 1.7 && hypot(p.x - e.x, p.z - e.z) - .55 <= v * p.t) return p; const u = l[l.length - 1]; return { t: max(u.t, e.semPega, hypot(u.x - e.x, u.z - e.z) / v), x: u.x, z: u.z }; }
+  /* tempo até a bola ameaçar uma garrafa, na conta dos batedores */
+  perigo() { const B = this.bola, N = this.N, d = this.time(this.defende); let t = .1, x = B.x, z = B.z; if (!B.dono) { const p = d.map(e => this.chega(e)).sort((a, c) => a.t - c.t)[0]; t = p.t + .25 + N.reage * .4; x = p.x; z = p.z; } const g = min(...this.garrafas.map(g => hypot(g.x - x, g.z - z))); return t + max(0, g - N.longe) / 6.4 + .45 + min(g, N.longe) / (17 * N.forca); }
+
+  /* direção da rebatida: quanto mais difícil, mais direções o bot compara antes de escolher a mais vazia */
+  vazio(e) { const c = atan2(this.cx - e.x, this.cz - e.z), n = this.N.reage < .2 ? 7 : this.N.reage < .4 ? 3 : 1, d = this.time(this.defende); let m = c, mm = -1; for (let i = 0; i < n; i++) { const a = c + (random() < .5 ? -1 : 1) * acaso(.12, .95), x = e.x + sin(a) * 15, z = e.z + cos(a) * 15, q = min(...d.map(o => hypot(o.x - x, o.z - z))); if (q > mm) { mm = q; m = a; } } return m; }
 
   /* ================= BOTS ================= */
   pensa(e, dt) {
@@ -172,28 +188,38 @@ export class Jogo {
     if (this.taco(e)) {
       if (this.fase === 'arremesso') return; const aqui = this.garrafas.find(g => this.dentro(e, g));
       /* bola vindo: defende */
-      if (aqui && this.vindo(e)) { e.mirar = { x: this.cx - aqui.s * L, y: .5, z: this.cz }; if (this.fase === 'solta') e.mirar = { x: B.x, y: .5, z: B.z }; const f = this.falta(e); if (!b.bateu && f > -1 && f <= b.erro) { b.bateu = true; const an = atan2(this.cx - e.x, this.cz - e.z) + b.rumo; e.mirar = { x: e.x + sin(an) * 12, y: 1 + random() * 1.2, z: e.z + cos(an) * 12 }; i.tiro = true; } return; }
+      if (aqui && this.vindo(e)) { e.mirar = { x: this.cx - aqui.s * L, y: .5, z: this.cz }; if (this.fase === 'solta') e.mirar = { x: B.x, y: .5, z: B.z }; const f = this.falta(e); if (!b.bateu && f > -1 && f <= b.erro) { b.bateu = true; const an = this.vazio(e) + b.rumo * .12; e.mirar = { x: e.x + sin(an) * 12, y: 1 + random() * 1.2, z: e.z + cos(an) * 12 }; i.tiro = true; } return; }
       if (this.fase === 'voo' || (b.reage -= dt) > 0) return; const lado = (e.de < 0 ? .45 : -.45);
       if (!e.livre) { const g = this.garrafa(-e.de); vai(g.x - g.s * .8, g.z + lado, .3); return; }
       /* livre: corre para o meio ou fica guardando? Com uma pessoa de dupla, o bot acompanha a decisão dela */
       const casa = this.garrafa(e.de), foi = !this.dentro(col, this.garrafa(col.de)) && col.livre; let corre;
-      if (col.humano) corre = foi && (col.inp.mx || col.inp.mz || abs(col.x - this.cx) < MEIO + 1); else { if (this.tPlano !== this.jog.batidas || (this.tVer = (this.tVer || 0) - dt) <= 0) { this.tVer = .25; this.tPlano = this.jog.batidas; if (!b.corre || aqui) this.plano = this.perigo() > 2.5 * N.medo * (this.jog.batidas ? 1.25 : 1) * acaso(.8, 1.2); } corre = this.plano && col.livre || foi && !aqui; }
+      if (col.humano) corre = foi && (col.inp.mx || col.inp.mz || abs(col.x - this.cx) < MEIO + 1);
+      else { if (this.tPlano !== this.jog.batidas || (this.tVer = (this.tVer || 0) - dt) <= 0) { this.tVer = .2; this.tPlano = this.jog.batidas; /* dá tempo de bater os tacos e chegar do outro lado? No meio do caminho, desiste se ficou perigoso */ const V = CORRE * .88 * N.passo, meio = max(abs(e.x - this.cx), abs(col.x - this.cx)), falta = (meio + L - 1.3) / V, per = this.perigo(); this.plano = this.plano && !aqui ? per > falta * .95 || meio < 2.2 : per > falta * N.medo * acaso(.92, 1.08); } corre = this.plano && col.livre; }
       b.corre = corre; if (corre) vai(this.cx + e.de * .3, this.cz + lado, .25); else if (vai(casa.x - casa.s * .85, casa.z + e.de * .6, .3)) e.mirar = { x: B.x, y: .5, z: B.z }; return;
     }
     if (this.fase === 'arremesso') { if (B.dono !== e) return; const g = this.garrafa(-this.lado); if (b.t <= 0) { if (!e.carga) { b.f = acaso(.68, .9); e.mirar = { x: g.x, y: acaso(.2, .45), z: g.z + sino() * N.mira }; e.ef = random() < .35 ? (random() < .5 ? -1 : 1) * acaso(1.5, 3.4) : 0; } i.tiro = e.carga < b.f; } return; }
-    if (this.fase === 'voo') return; if ((b.reage -= dt * 1.5) > 0) return; const posto = s => vai(this.cx + s * (L + 1.9), this.cz - s * .7, .4);
+    if (this.fase === 'voo') return; if ((b.reage -= dt * 1.5) > 0) return; const posto = s => vai(this.cx + s * (L + 1.9), this.cz - s * .7, .4), dist = g => hypot(g.x - e.x, g.z - e.z), ve = (o, f = 1.2) => this.a.raio(e.x, e.y + 1.2, e.z, o.x, f, o.z) >= 1;
+    /* em quanto tempo um batedor volta a proteger a garrafa */
+    const volta = g => min(...this.time(this.bate).map(o => max(0, hypot(o.x - g.x, o.z - g.z) - RODA - .1) / (CORRE * .88 * (o.humano ? 1.1 : N.passo))));
     if (B.dono === e) {
-      if ((b.pensa -= dt) > 0) return; const s = e.x < this.cx ? -1 : 1;
-      if (e.carga) { i.tiro = e.carga < b.f; return; }
-      /* garrafa sem ninguém no círculo: chega perto o bastante e arremessa */
-      const livres = this.garrafas.filter(g => this.pode(g, s) && !this.guarda(g)).map(g => ({ g, d: hypot(g.x - e.x, g.z - e.z), t: min(...this.time(this.bate).map(o => hypot(o.x - g.x, o.z - g.z))) / 6 })).filter(o => o.t > .25).sort((a, c) => a.d - c.d), o = livres[0];
-      if (o) { if ((o.d < 6.5 || o.t < 1.3 + o.d / 17 && o.d < 20) && this.a.raio(e.x, e.y + 1.2, e.z, o.g.x, .6, o.g.z) >= 1) { const er = N.mira * (.4 + o.d / 18 * 1.6); e.mirar = { x: o.g.x + sino() * er, y: .3, z: o.g.z + sino() * er }; b.f = acaso(.62, .8); i.tiro = true; return; } vai(o.g.x, o.g.z, 3); return; }
-      const g = this.garrafas.reduce((m, q) => hypot(q.x - e.x, q.z - e.z) < hypot(m.x - e.x, m.z - e.z) ? q : m); if (hypot(g.x - e.x, g.z - e.z) > 9 && this.dentroPosto(col) && this.a.raio(e.x, e.y + 1.4, e.z, col.x, col.y + 1.2, col.z) >= 1) { const v = hypot(col.x - e.x, col.z - e.z); e.mirar = { x: col.x, y: 1.1, z: col.z }; b.f = max(.3, min(.85, v / 28)); i.tiro = true; return; } posto(g.s); return;
+      if (e.carga) { i.tiro = e.carga < b.f; return; } if ((b.pensa -= dt) > 0) return;
+      const abertas = this.garrafas.filter(g => !this.guarda(g)).map(g => ({ g, d: dist(g), t: volta(g) })), forca = d => max(N.rapido, min(.85, .3 + d / 22)), chuta = o => { const er = N.alvo * (.35 + o.d / 12); e.mirar = { x: o.g.x + sino() * er, y: .32, z: o.g.z + sino() * er }; b.f = forca(o.d); i.tiro = true; };
+      /* dá para derrubar daqui, antes de alguém voltar? */
+      const leva = d => forca(d) * .85 + d / ((11 + 11 * forca(d)) * N.forca), boa = abertas.filter(o => o.d < N.longe && o.t > leva(o.d) + .06 && this.limpo(e, o.g, forca(o.d))).sort((a, c) => a.d - c.d)[0]; if (boa) return chuta(boa);
+      /* o colega está mais perto de uma garrafa aberta: passa para ele */
+      const alvo = abertas.sort((a, c) => (a.d / 6.5 - a.t * .6) - (c.d / 6.5 - c.t * .6))[0], dc = hypot(col.x - e.x, col.z - e.z), passa = () => { e.mirar = { x: col.x, y: 1.1, z: col.z }; b.f = max(.3, min(.85, (dc - 3) / 30)); i.tiro = true; };
+      if (alvo && dc > 5 && col.semPega <= 0 && hypot(col.x - alvo.g.x, col.z - alvo.g.z) < 4 && alvo.d > 7 && ve(col)) return passa();
+      if (alvo) { vai(alvo.g.x, alvo.g.z, 2.6); return; }
+      /* tudo guardado: devolve a bola para uma base */
+      const g = this.garrafas.reduce((m, q) => dist(q) < dist(m) ? q : m); if (dist(g) > 8 && this.dentroPosto(col) && col.semPega <= 0 && ve(col)) return passa(); posto(g.s); return;
     }
-    /* o colega está com a bola ou vai buscar: ocupa o círculo que sobrou */
-    const sobra = q => { const s = q.x < this.cx ? 1 : -1; if (posto(abs(q.x - this.cx) < 3 ? (e.x < this.cx ? -1 : 1) : s)) e.mirar = { x: B.x, y: 1, z: B.z }; };
-    if (B.dono === col) return sobra(col); const minha = hypot(e.x - B.x, e.z - B.z), dele = hypot(col.x - B.x, col.z - B.z);
-    if (B.passe && B.quem === col || minha < dele || col.humano && hypot(col.vx, col.vz) < 1 || minha < 2.5) vai(B.x + B.vx * .35, B.z + B.vz * .35, .1); else sobra(B);
+    /* sem a bola: fica pronto ao lado da garrafa que está aberta ou mais longe da bola. Só troca de lugar se compensar */
+    const apoia = () => { const nota = g => (this.guarda(g) ? 0 : 1.6) + hypot(g.x - B.x, g.z - B.z) / 9 - dist(g) / 8 + (b.lado === g.s ? .9 : 0), g = nota(this.garrafas[0]) > nota(this.garrafas[1]) ? this.garrafas[0] : this.garrafas[1]; b.lado = g.s; if (posto(g.s)) e.mirar = { x: B.x, y: 1, z: B.z }; };
+    if (B.dono) return apoia();
+    /* um só vai buscar, para onde a bola vai estar; o outro apoia */
+    const eu = this.chega(e), ele = this.chega(col), parado = col.humano && hypot(col.vx, col.vz) < 1; let vou;
+    if (B.passe && B.quem !== e) vou = true; else if (parado) vou = true; else { if (!this.busca || this.busca.eq !== e.eq) this.busca = eu.t <= ele.t ? e : col; else if (this.busca === col && eu.t < ele.t - .4) this.busca = e; else if (this.busca === e && ele.t < eu.t - .4) this.busca = col; vou = this.busca === e; }
+    if (vou || eu.t < .35) vai(eu.x, eu.z, .1); else apoia();
   }
   dentroPosto(e) { return this.garrafas.some(g => hypot(e.x - g.x, e.z - g.z) < 3.2); }
 }
