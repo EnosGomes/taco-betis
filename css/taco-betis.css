@@ -1,48 +1,102 @@
 /* ---- moedas e loja ---- */
-.moeda{width:26px;height:26px;flex:none;vertical-align:middle}.saldo{display:inline-flex;align-items:center;gap:7px;background:var(--ink);color:#fff;border-radius:12px;padding:6px 13px 6px 8px;font:900 25px/1 var(--t);font-variant-numeric:tabular-nums}
-.rot{display:flex;align-items:center;gap:6px;min-height:24px}.vestir{margin-left:auto;min-height:28px;padding:3px 11px;font-size:16px;background:#efe6d6;border-radius:8px}.armas .trancada{position:relative;background:#e3dccf;color:#8d8297}.trancada::after{content:'';position:absolute;right:3px;top:3px;width:13px;height:13px;border-radius:50%;background:#ffc52e;border:2px solid var(--ink)}
-#loja{position:fixed;inset:0;z-index:8;pointer-events:none}#lojaPainel{pointer-events:auto;position:absolute;right:0;top:0;bottom:0;width:min(640px,62%);background:var(--cal);display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:10px;padding:calc(16px + var(--st)) calc(18px + var(--sr)) calc(14px + var(--sb)) 18px}#lojaPainel>#itens{grid-row:4}#lojaPainel>.lojaPe{grid-row:5}
-.naLoja #menu{visibility:hidden}.lojaTopo{display:flex;align-items:center;gap:12px}.lojaTopo h2{font-size:44px;flex:1}#lojaFecha{background:#efe6d6}#abas button{font-size:22px}
-#quemVeste{display:flex;align-items:center;gap:8px;font:400 19px/1 var(--t)}#quemVeste img{width:44px;height:44px;border-radius:11px}#quemVeste b{font:900 25px/1 var(--t);min-width:90px}#quemVeste button{width:44px;padding:0;background:#efe6d6;font-size:26px}
-#itens{overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:9px;align-content:start;grid-auto-rows:max-content;padding:5px}#itens h3{grid-column:1/-1;margin:5px 0 0;font:900 23px/1 var(--t)}.item{display:grid;justify-items:center;align-content:start;gap:4px;padding:7px;background:#efe6d6;border-radius:14px}.item img{width:104px;height:104px;max-width:100%;border-radius:10px;object-fit:cover}.item b{font:400 18px/1.05 var(--t)}.item span{display:flex;align-items:center;gap:4px;font:800 15px/1.2 Nunito,system-ui,sans-serif}.item span .moeda{width:18px;height:18px}.item .caro{opacity:.7}.item[aria-pressed=true]{background:var(--ink);color:#fff}
-.lojaPe{display:flex;align-items:center;gap:14px;border-top:3px solid #eadfcb;padding-top:12px;min-height:84px}.lojaPe>div{flex:1}.lojaPe b{font:900 28px/1 var(--t)}.lojaPe p{margin:3px 0 0;font-size:15px;line-height:1.3}#lojaAcao{font-size:24px;min-height:56px;background:#ffc52e;color:var(--ink)}#lojaAcao:disabled{background:#ddd3c3;color:#5e5267;cursor:default}
-#ganhos{margin:0;display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:center;background:#ffc52e;color:var(--ink);border-radius:14px;padding:6px 8px 6px 12px;font-size:16px}#ganhos b{font:900 32px/1 var(--t)}#ganhos .moeda{width:32px;height:32px}#ganhos button{min-height:40px;padding:5px 14px}
+.moeda{width:26px;height:26px;flex:none;vertical-align:middle}
+.saldo{display:inline-flex;align-items:center;gap:7px;background:var(--ink);color:var(--papel);border-radius:12px;padding:6px 13px 6px 8px;font:900 25px/1 var(--t);font-variant-numeric:tabular-nums}
+#loja{position:fixed;inset:0;z-index:8;pointer-events:none}
+#lojaPainel{pointer-events:auto;position:absolute;right:0;top:0;bottom:0;width:min(640px,62%);background:var(--cal);display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:10px;padding:calc(16px + var(--st)) calc(18px + var(--sr)) calc(14px + var(--sb)) 18px}
+#lojaPainel>#itens{grid-row:4}
+#lojaPainel>.lojaPe{grid-row:5}
+.naLoja #menu{visibility:hidden}
+.lojaTopo{display:flex;align-items:center;gap:12px}
+.lojaTopo h2{font-size:44px;flex:1}
+#lojaFecha{background:var(--bt)}
+#abas button{font-size:22px}
+#quemVeste{display:flex;align-items:center;gap:8px;font:400 19px/1 var(--t)}
+#quemVeste img{width:44px;height:44px;border-radius:11px}
+#quemVeste b{font:900 25px/1 var(--t);min-width:90px}
+#quemVeste button{width:44px;padding:0;background:var(--bt);font-size:26px}
+#itens{overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:9px;align-content:start;grid-auto-rows:max-content;padding:5px}
+#itens h3{grid-column:1/-1;margin:5px 0 0;font:900 23px/1 var(--t)}
+.item{display:grid;justify-items:center;align-content:start;gap:4px;padding:7px;background:var(--bt);border-radius:14px}
+.item img{width:104px;height:104px;max-width:100%;border-radius:10px;object-fit:cover}
+.item b{font:400 18px/1.05 var(--t)}
+.item span{display:flex;align-items:center;gap:4px;font:800 15px/1.2 Nunito,system-ui,sans-serif}
+.item span .moeda{width:18px;height:18px}
+.item .caro{opacity:.7}
+.item[aria-pressed=true]{background:var(--ink);color:var(--papel)}
+.lojaPe{display:flex;align-items:center;gap:14px;border-top:3px solid var(--linha);padding-top:12px;min-height:84px}
+.lojaPe>div{flex:1}
+.lojaPe b{font:900 28px/1 var(--t)}
+.lojaPe p{margin:3px 0 0;font-size:15px;line-height:1.3}
+#lojaAcao{font-size:24px;min-height:56px;background:#ffc52e;color:#231632}
+#lojaAcao:disabled{background:var(--linha);color:var(--fraco);cursor:default}
+#ganhos{margin:0;display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:center;background:#ffc52e;color:var(--ink);border-radius:14px;padding:6px 8px 6px 12px;font-size:16px}
+#ganhos b{font:900 32px/1 var(--t)}
+#ganhos .moeda{width:32px;height:32px}
+#ganhos button{min-height:40px;padding:5px 14px}
 #toque [data-b=agacha]{right:calc(232px + var(--sr));bottom:calc(34px + var(--sb));width:66px;height:66px}
 @media(max-width:760px) and (orientation:portrait){#lojaPainel{width:100%;top:34%;border-radius:20px 20px 0 0;padding-top:14px}.lojaTopo h2{font-size:34px}#itens{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}.lojaPe b{font-size:22px}#lojaAcao{font-size:19px;padding:8px 12px}}
 @media(max-height:520px){#lojaPainel{gap:6px;padding-top:10px}.lojaTopo h2{font-size:30px}#abas button{min-height:38px;font-size:18px}.lojaPe{min-height:52px;padding-top:6px}.lojaPe p{font-size:13px}#lojaAcao{min-height:44px;font-size:19px}.saldo{font-size:20px}}
-@media(max-width:560px){#menu .saldo{font-size:20px;padding:5px 10px 5px 6px}}
-@media(max-width:560px){#menu footer{flex-wrap:wrap;gap:7px}#menu footer:not(:has(#jogar[hidden])) #jogar{order:-1;flex:1 1 60%}#menu footer #voltarPasso{order:-2;flex:0 0 26%}#menu footer button{min-height:42px;padding:5px 8px}#menu footer #jogar{min-height:50px}}
 
 /* TACO BETIS: o que muda em cima da folha base */
-.rot{display:flex;align-items:center;gap:6px;min-height:24px}
-#menu #ajustes{grid-template-columns:repeat(2,minmax(0,1fr))}#ajustes .seg button{min-height:46px;font-size:20px}
+
 /* placar: o taco marca quem está batendo */
-#placar .linha>b{font-size:34px;min-width:70px;position:relative}#tempo{font:400 19px/1.1 var(--t);padding:7px 16px 8px;white-space:nowrap}
-#placar[data-taco="1"] #pt1::after,#placar[data-taco="2"] #pt2::after{content:'';position:absolute;top:50%;width:34px;height:34px;margin-top:-17px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg stroke='%23231632' stroke-width='3' stroke-linejoin='round'%3E%3Cpath d='M5 30L25 6l9 8L12 36z' fill='%23dfae70'/%3E%3Cpath d='M8 27l7 6' stroke='%23c98f55'/%3E%3C/g%3E%3C/svg%3E")}#placar #pt1::after{right:calc(100% + 8px)}#placar #pt2::after{left:calc(100% + 8px)}
+#placar .linha>b{font-size:34px;min-width:70px;position:relative}
+#tempo{font:400 19px/1.1 var(--t);padding:7px 16px 8px;white-space:nowrap}
+#placar[data-taco="1"] #pt1::after,#placar[data-taco="2"] #pt2::after{content:'';position:absolute;top:50%;width:34px;height:34px;margin-top:-17px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg stroke='%23231632' stroke-width='3' stroke-linejoin='round'%3E%3Cpath d='M5 30L25 6l9 8L12 36z' fill='%23dfae70'/%3E%3Cpath d='M8 27l7 6' stroke='%23c98f55'/%3E%3C/g%3E%3C/svg%3E")}
+#placar #pt1::after{right:calc(100% + 8px)}
+#placar #pt2::after{left:calc(100% + 8px)}
+
 /* mira: vira um anel que fecha na hora certa da tacada */
-.miraX.anel{border-color:#ffe23d}.miraX.anel::before{content:'';position:absolute;inset:-5px;border-radius:50%;border:5px solid #ffe23d;box-shadow:0 0 0 2px rgba(35,22,50,.5);transform:scale(calc(1 + var(--r,0)*3.2))}.miraX.anel.agora,.miraX.anel.agora::before{border-color:#3ddc6b;background:rgba(61,220,107,.45)}
-.forca{position:absolute;left:50%;top:calc(50% + 42px);width:190px;height:20px;margin-left:-95px;border-radius:10px;border:3px solid #fff;background:linear-gradient(90deg,rgba(35,22,50,.75) var(--a),#ffe23d var(--a) var(--b),rgba(35,22,50,.75) var(--b));opacity:0;box-shadow:0 0 0 2px var(--ink)}.forca u{position:absolute;top:-9px;bottom:-9px;width:7px;margin-left:-3px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px var(--ink)}.forca.boa{border-color:#ffe23d}
-.voo{top:calc(50% + 74px)}.voo i{background:#3ddc6b}
-.dica{position:absolute;left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);max-width:min(560px,calc(100% - 24px));width:max-content;text-align:center;background:rgba(35,22,50,.82);border-radius:12px;padding:8px 16px 9px;font-size:21px;line-height:1.15;opacity:0;transition:opacity .15s}.dica.entra{opacity:1}
-.aviso{top:29%}.seta svg{fill:#ffe23d;stroke:var(--ink)}.time{width:112px}.time img{width:34px;height:34px}
-#serie{margin:0;color:#fff;font:400 21px/1.25 var(--t);text-align:center;text-shadow:0 2px 0 var(--ink)}#barrona{height:58px}
-body:is([data-n="2"],[data-n="3"],[data-n="4"]) .dica{font-size:17px;padding:6px 12px}body:is([data-n="3"],[data-n="4"]) .aviso{font-size:22px}body[data-n="2"] .dica{bottom:calc(20px + var(--sb))}
-.temToque .dica{bottom:auto;top:calc(118px + var(--st));font-size:17px;padding:6px 12px;max-width:min(420px,52%)}.temToque .aviso{top:36%;font-size:24px}.temToque .linha>b{font-size:24px!important;min-width:52px!important}.temToque #tempo{font-size:15px;padding:5px 10px}
-@media(max-width:560px){.temToque .dica{max-width:calc(100% - 24px);top:calc(170px + var(--st))}#menu #ajustes{grid-template-columns:minmax(0,1fr)}#ajustes .seg button{font-size:18px}#fim .rk td,#fim .rk th{padding:4px}#btPausa,#btCam{top:calc(82px + var(--st))}}
+.miraX.anel{border-color:#ffe23d}
+.miraX.anel::before{content:'';position:absolute;inset:-5px;border-radius:50%;border:5px solid #ffe23d;box-shadow:0 0 0 2px rgba(35,22,50,.5);transform:scale(calc(1 + var(--r,0)*3.2))}
+.miraX.anel.agora,.miraX.anel.agora::before{border-color:#3ddc6b;background:rgba(61,220,107,.45)}
+.forca{position:absolute;left:50%;top:calc(50% + 42px);width:190px;height:20px;margin-left:-95px;border-radius:10px;border:3px solid #fff;background:linear-gradient(90deg,rgba(35,22,50,.75) var(--a),#ffe23d var(--a) var(--b),rgba(35,22,50,.75) var(--b));opacity:0;box-shadow:0 0 0 2px var(--ink)}
+.forca u{position:absolute;top:-9px;bottom:-9px;width:7px;margin-left:-3px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px var(--ink)}
+.forca.boa{border-color:#ffe23d}
+.voo{top:calc(50% + 74px)}
+.voo i{background:#3ddc6b}
+.dica{position:absolute;left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);max-width:min(560px,calc(100% - 24px));width:max-content;text-align:center;background:rgba(35,22,50,.82);border-radius:12px;padding:8px 16px 9px;font-size:21px;line-height:1.15;opacity:0;transition:opacity .15s}
+.dica.entra{opacity:1}
+.aviso{top:29%}
+.seta svg{fill:#ffe23d;stroke:var(--ink)}
+.time{width:112px}
+.time img{width:34px;height:34px}
+#serie{margin:0;color:#fff;font:400 21px/1.25 var(--t);text-align:center;text-shadow:0 2px 0 var(--ink)}
+#barrona{height:58px}
+body:is([data-n="2"],[data-n="3"],[data-n="4"]) .dica{font-size:17px;padding:6px 12px}
+body:is([data-n="3"],[data-n="4"]) .aviso{font-size:22px}
+body[data-n="2"] .dica{bottom:calc(20px + var(--sb))}
+.temToque .dica{bottom:auto;top:calc(118px + var(--st));font-size:17px;padding:6px 12px;max-width:min(420px,52%)}
+.temToque .aviso{top:36%;font-size:24px}
+.temToque .linha>b{font-size:24px!important;min-width:52px!important}
+.temToque #tempo{font-size:15px;padding:5px 10px}
+@media(max-width:560px){.temToque .dica{max-width:calc(100% - 24px);top:calc(170px + var(--st))}#fim .rk td,#fim .rk th{padding:4px}#btPausa,#btCam{top:calc(82px + var(--st))}}
 @media(max-height:520px){#fim #barrona{height:36px}#fim #barrona b{font-size:24px}#ft{font-size:38px}#fim{gap:7px;padding:8px}#serie{font-size:16px}.rk td{padding:1px 6px}.rk img{width:20px;height:20px}.temToque .dica{top:calc(84px + var(--st))}}
 #grito.mini{top:15%;font-size:clamp(40px,6.4vw,84px)}
-@media(max-height:800px) and (min-width:861px){#menu #ajustes{gap:9px 20px;padding:12px 18px}#ajustes legend{font-size:20px;margin-bottom:4px}#menu #ajustes .seg button{min-height:42px}#sCor i{height:28px}#sMapa button{padding:8px 14px}}
-/* loja, itens em uso e intervalo entre jogos */
-#abas{flex-wrap:wrap}#abas button{flex:1 1 30%;min-height:42px;font-size:19px}#lojaEf{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}#lojaEf:empty{display:none}#lojaEf i{font:800 14px/1 Nunito,system-ui,sans-serif;padding:5px 9px;border-radius:7px;background:#cfeed3;color:#14532a}#lojaEf .ruim{background:#f6d2ca;color:#7a1f12}
-.usos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.usos button{padding:4px 2px 5px;background:#efe6d6;display:grid;justify-items:center;align-content:center;gap:2px;min-height:70px}.usos img{width:46px;height:46px;max-width:100%;border-radius:8px}.usos i{font:900 32px/46px var(--t);color:#8d8297}.vaga .usos small{font:400 14px/1 var(--t);min-height:0}
-#entre{position:fixed;left:50%;bottom:calc(9% + var(--sb));transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:var(--cor);color:var(--sobre);border:4px solid var(--ink);border-radius:18px;padding:12px 26px 14px;text-align:center;display:grid;gap:4px;font:400 23px/1.15 var(--t);z-index:3}#entre b{font:900 44px/1 var(--t)}
-#ganhos{max-width:100%}
-@media(max-height:520px){#entre b{font-size:30px}#entre{font-size:18px;padding:7px 18px}.usos button{min-height:46px;padding:2px}.usos img{width:28px;height:28px}.usos i{font:900 24px/28px var(--t)}.soToque .vaga>:nth-child(5),.soToque .vaga>:nth-child(7){display:none!important}.soToque .vaga{grid-template-columns:1fr 1fr}.soToque .vaga>*{grid-area:auto!important;display:grid}.soToque .vaga>.alto{grid-column:1/-1!important}.soToque .vaga>.troca{place-content:center;min-height:46px}.soToque .vaga>.alto,.soToque .vaga>.quem,.soToque .vaga>.rot{display:flex}#abas button{flex:1 1 15%;font-size:16px}.item img{width:74px;height:74px}}
-@media(max-width:760px) and (orientation:portrait){#itens{min-height:0}.lojaPe{gap:8px;padding-top:8px}.lojaPe p{font-size:13.5px}#abas button{font-size:17px;min-height:38px}}
-/* replay: faixas de cinema, selo e botão de pular */
-#replay{position:fixed;inset:0;pointer-events:none;z-index:3;border-block:clamp(26px,8vh,64px) solid var(--ink)}#replay b{position:absolute;left:calc(18px + var(--sl));top:14px;display:flex;align-items:center;gap:10px;font:900 34px/1 var(--t);color:#fff;text-shadow:0 3px 0 var(--ink),0 0 12px var(--ink)}#replay b::before{content:'';width:18px;height:18px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 3px #fff;animation:pisca 1s steps(2) infinite}@keyframes pisca{50%{opacity:.25}}#replay button{position:absolute;right:calc(18px + var(--sr));bottom:14px;pointer-events:auto}
-/* confirmação antes de perder a partida */
-#certeza{width:min(460px,calc(100% - 28px))}#certeza p{font-size:17px}#certeza button{background:#efe6d6;font-size:22px;min-height:54px}#certeza #certezaSim{background:#d92b1f;color:#fff}#pausa>#sair{grid-column:auto}
 
-/* volta ao portal Tito Games (só no primeiro passo do menu) e versão contada pelo GitHub */
-#menu footer:not(:has(#jogar[hidden])) :is(#maisJogos,versao-tito),versao-tito:empty{display:none}#menu footer:has(#jogar[hidden]){flex-wrap:wrap}#menu footer versao-tito{align-self:center}@media(max-width:560px){#menu footer versao-tito{font-size:14px;padding:3px 10px}}#fimBts{flex-wrap:wrap;justify-content:center}
+/* loja, itens em uso e intervalo entre jogos */
+#abas{flex-wrap:wrap}
+#abas button{flex:1 1 30%;min-height:42px;font-size:19px}
+#lojaEf{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+#lojaEf:empty{display:none}
+#lojaEf i{font:800 14px/1 Nunito,system-ui,sans-serif;padding:5px 9px;border-radius:7px;background:#cfeed3;color:#14532a}
+#lojaEf .ruim{background:#f6d2ca;color:#7a1f12}
+#entre{position:fixed;left:50%;bottom:calc(9% + var(--sb));transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:var(--cor);color:var(--sobre);border:4px solid var(--ink);border-radius:18px;padding:12px 26px 14px;text-align:center;display:grid;gap:4px;font:400 23px/1.15 var(--t);z-index:3}
+#entre b{font:900 44px/1 var(--t)}
+#ganhos{max-width:100%}
+@media(max-height:520px){#entre b{font-size:30px}#entre{font-size:18px;padding:7px 18px}#abas button{flex:1 1 15%;font-size:16px}.item img{width:74px;height:74px}}
+@media(max-width:760px) and (orientation:portrait){#itens{min-height:0}.lojaPe{gap:8px;padding-top:8px}.lojaPe p{font-size:13.5px}#abas button{font-size:17px;min-height:38px}}
+
+/* replay: faixas de cinema, selo e botão de pular */
+#replay{position:fixed;inset:0;pointer-events:none;z-index:3;border-block:clamp(26px,8vh,64px) solid var(--ink)}
+#replay b{position:absolute;left:calc(18px + var(--sl));top:14px;display:flex;align-items:center;gap:10px;font:900 34px/1 var(--t);color:#fff;text-shadow:0 3px 0 var(--ink),0 0 12px var(--ink)}
+#replay b::before{content:'';width:18px;height:18px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 3px #fff;animation:pisca 1s steps(2) infinite}
+@keyframes pisca{50%{opacity:.25}}
+#replay button{position:absolute;right:calc(18px + var(--sr));bottom:14px;pointer-events:auto}
+
+/* confirmação antes de perder a partida */
+#certeza{width:min(460px,calc(100% - 28px))}
+#certeza p{font-size:17px}
+#certeza button{background:var(--bt);font-size:22px;min-height:54px}
+#certeza #certezaSim{background:#d92b1f;color:#fff}
+#pausa>#sair{grid-column:auto}

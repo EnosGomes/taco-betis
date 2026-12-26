@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Controle do Taco Betis</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+@font-face{font-family:'Londrina Solid';font-weight:400;src:url(fontes/londrina-400.woff2) format('woff2')}@font-face{font-family:'Londrina Solid';font-weight:900;src:url(fontes/londrina-900.woff2) format('woff2')}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;touch-action:none}
+body{--cor:#ffc52e;background:#231632;color:#fff;font:400 20px/1.2 'Londrina Solid',Impact,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#topo{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left));pointer-events:none}#quem{flex:1;font-weight:900;font-size:25px;color:var(--cor);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{font:400 19px/1 'Londrina Solid',Impact,sans-serif;color:#fff;background:#4a3763;border:0;border-radius:12px;padding:0 14px;min-height:46px;touch-action:none;pointer-events:auto}button.on{background:#fff;color:#231632}
+#esq,#dir{position:absolute;top:0;bottom:0;touch-action:none}#esq{left:0;width:42%}#dir{right:0;width:58%}#dir::before{content:'Arraste aqui para olhar';position:absolute;left:0;right:0;top:27%;text-align:center;color:#a997bf;font-size:18px}
+#vara{position:absolute;left:50%;top:58%;width:150px;height:150px;margin:-75px;border-radius:50%;background:#33224a;border:4px solid #6b5488;pointer-events:none}#vara i{position:absolute;inset:38px;border-radius:50%;background:var(--cor)}
+#dir button{position:absolute;border-radius:50%;padding:0}#bT{right:calc(26px + env(safe-area-inset-right));bottom:calc(70px + env(safe-area-inset-bottom));width:124px;height:124px;background:var(--cor)!important;color:#231632!important;font-weight:900!important;font-size:29px!important}#bT.on{background:#fff!important}#bC{right:calc(162px + env(safe-area-inset-right));bottom:calc(34px + env(safe-area-inset-bottom));width:88px;height:88px}#bP{right:calc(166px + env(safe-area-inset-right));bottom:calc(136px + env(safe-area-inset-bottom));width:78px;height:78px}
+#aviso{position:absolute;inset:0;z-index:5;background:#231632;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:24px;font-size:25px}#aviso b{font-weight:900;font-size:50px;line-height:.9;color:#ffc52e}#aviso p{margin:0;max-width:22em}#aviso button{font-size:25px;min-height:58px;background:#ffc52e;color:#231632;padding:0 26px}
+@media(orientation:portrait){#esq{width:100%;top:54%;bottom:0;height:auto}#esq #vara{left:24%;top:56%}#dir{width:100%;bottom:46%}#dir::before{top:52%}#dir{z-index:1}#bT{bottom:-190px;right:18px;width:112px;height:112px}#bC{bottom:-296px;right:22px}#bP{bottom:-280px;right:128px}#dir button{z-index:3}}
+@media(orientation:portrait) and (max-height:700px){#bT{bottom:-150px}#bC{bottom:-240px;width:76px;height:76px}#bP{bottom:-230px}#topo button{padding:0 9px;font-size:17px}}
+@media(orientation:portrait) and (max-width:480px){#topo{flex-wrap:wrap}#quem{flex:1 0 100%}#topo button{flex:1}}
+</style>
+</head>
+<body>
+<div id="topo"><b id="quem">Conectando</b><button data-b="1" type="button">Volta</button><button data-b="6" type="button">Placar</button><button data-b="5" type="button">Câmera</button><button data-b="9" type="button">Pausa</button></div>
+<div id="esq"><div id="vara"><i></i></div></div>
+<div id="dir"><button id="bT" data-b="7" type="button">Taco</button><button id="bC" data-b="4" type="button">Corre</button><button id="bP" data-b="0" type="button">Pula</button></div>
+<div id="aviso" role="status"><b>Taco Betis</b><p id="txt">Conectando ao jogo...</p><button id="ir" type="button" hidden></button></div>
+<script type="module">
+import { entraNaSala } from './js/rede.js';
+const $ = i => document.getElementById(i), cod = (new URLSearchParams(location.search).get('sala') || '').trim();
+let linha = null, x = 0, y = 0, gx = 0, gy = 0, bits = 0, antes = '', recusa = false; const vibra = ms => { try { navigator.vibrate?.(ms); } catch {} };
+function diz(t, bt, f) { $('aviso').hidden = false; $('txt').textContent = t; $('ir').hidden = !bt; if (bt) { $('ir').textContent = bt; $('ir').onclick = f; } }
+async function conecta() {
+  if (!/^\w{3,12}$/.test(cod)) return diz('Abra esta página pelo QR code que aparece na tela Controles do jogo.'); diz('Conectando ao jogo...'); recusa = false;
+  try { linha = await entraNaSala(cod, { tipo: 'controle' }, { chegou: m => { if (m?.t === 'ola') { $('quem').textContent = m.nome ? `J${m.j}: ${m.nome}` : 'Conectado'; if (/^#[0-9a-f]{3,8}$/i.test(m.cor)) document.body.style.setProperty('--cor', m.cor); } else if (m?.t === 'treme') vibra(Math.min(400, +m.ms || 80)); else if (m?.t === 'nao') { recusa = true; diz(String(m.por), 'Tentar de novo', conecta); } }, caiu() { linha = null; if (!recusa) diz('A conexão com o jogo caiu.', 'Conectar de novo', conecta); } });
+    antes = ''; linha.manda({ t: 'oi' }); if (!recusa) diz('Conectado! Deite o celular e segure com as duas mãos.', 'Começar', async () => { $('aviso').hidden = true; vibra(40); try { await document.documentElement.requestFullscreen?.(); await screen.orientation?.lock?.('landscape'); } catch {} acorda(); }); }
+  catch (e) { console.warn(e?.message || e); diz('Não achei o jogo. Deixe a tela do jogo aberta, e se puder use o mesmo Wi-Fi nos dois aparelhos.', 'Tentar de novo', conecta); } }
+/* não deixa a tela do celular apagar no meio do jogo */
+async function acorda() { try { await navigator.wakeLock?.request('screen'); } catch {} } document.addEventListener('visibilitychange', () => { if (document.hidden) { x = y = bits = 0; for (const b of document.querySelectorAll('.on')) b.classList.remove('on'); envia(); } else acorda(); });
+/* alavanca: nasce onde o dedo encosta */
+const v = $('vara'), pino = v.firstElementChild; let dA = null, ox = 0, oy = 0; const RAIO = 56;
+$('esq').onpointerdown = e => { if (dA !== null) return; dA = e.pointerId; $('esq').setPointerCapture(dA); const r = $('esq').getBoundingClientRect(); ox = e.clientX; oy = e.clientY; v.style.left = ox - r.left + 'px'; v.style.top = oy - r.top + 'px'; };
+$('esq').onpointermove = e => { if (e.pointerId !== dA) return; let a = e.clientX - ox, b = e.clientY - oy; const d = Math.hypot(a, b), k = d > RAIO ? RAIO / d : 1; a *= k; b *= k; x = a / RAIO; y = b / RAIO; pino.style.transform = `translate(${a}px,${b}px)`; }; const soltaA = e => { if (e.pointerId !== dA) return; dA = null; x = y = 0; pino.style.transform = v.style.left = v.style.top = ''; }; $('esq').onpointerup = $('esq').onpointercancel = soltaA;
+/* o resto da tela gira a câmera */
+const dedos = new Map(); $('dir').addEventListener('pointerdown', e => { dedos.set(e.pointerId, [e.clientX, e.clientY]); try { $('dir').setPointerCapture(e.pointerId); } catch {} }); $('dir').addEventListener('pointermove', e => { const p = dedos.get(e.pointerId); if (!p) return; gx += e.clientX - p[0]; gy += e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; }); for (const n of ['pointerup', 'pointercancel']) $('dir').addEventListener(n, e => dedos.delete(e.pointerId));
+/* segurando o taco, o mesmo dedo ainda mira */
+for (const b of document.querySelectorAll('[data-b]')) { const k = 1 << +b.dataset.b, mira = b.id === 'bT'; let p = null; b.onpointerdown = e => { e.stopPropagation(); b.setPointerCapture(e.pointerId); p = [e.clientX, e.clientY]; bits |= k; b.classList.add('on'); vibra(12); envia(); }; b.onpointermove = e => { e.stopPropagation(); if (p && mira) { gx += e.clientX - p[0]; gy += e.clientY - p[1]; p = [e.clientX, e.clientY]; } }; b.onpointerup = b.onpointercancel = e => { e.stopPropagation(); p = null; bits &= ~k; b.classList.remove('on'); envia(); }; }
+function envia() { if (!linha) return; const m = [+x.toFixed(2), +y.toFixed(2), Math.round(gx), Math.round(gy), bits], s = m.join(); if (s === antes && !m[2] && !m[3]) return; antes = s; gx -= m[2]; gy -= m[3]; linha.manda({ t: 'e', e: m }); }
+setInterval(envia, 28); document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault()); conecta();
+</script>
+</body>
+</html>

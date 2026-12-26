@@ -1,15 +1,23 @@
 # Taco Betis
 
-O taco de rua em 3D, 2 contra 2, para 1 a 4 pessoas no mesmo aparelho.
+O taco de rua em 3D, 2 contra 2, para 1 a 4 pessoas no mesmo aparelho ou em salas online.
 
 ## Colocar no GitHub Pages
 
 1. Crie um repositório público chamado `taco-betis`.
-2. Em **Add file > Upload files**, arraste tudo que está dentro deste zip: `index.html` e as pastas `css`, `fontes` e `js`. O `index.html` precisa ficar na raiz.
+2. Em **Add file > Upload files**, arraste tudo que está dentro deste zip: `index.html`, `controle.html` e as pastas `css`, `fontes` e `js`. O `index.html` precisa ficar na raiz.
 3. Em **Settings > Pages**, escolha **Deploy from a branch**, a branch `main` e a pasta `/ (root)`. Salve.
 4. Em alguns minutos o jogo abre em `https://SEU-USUARIO.github.io/taco-betis/`.
 
 Depois, troque o `link` do Taco Betis no arquivo `js/jogos.js` do Tito Games por esse endereço.
+
+## Online e celular como controle
+
+- Só funcionam no site publicado, com endereço `https`. Na prévia do Claude a conexão entre aparelhos é bloqueada.
+- Os aparelhos se ligam direto um no outro (biblioteca PeerJS, em `js/lib`). O servidor gratuito do PeerJS só apresenta os dois lados, e nada fica guardado nele.
+- Algumas redes não deixam, principalmente 4G e Wi-Fi de escola ou empresa. No mesmo Wi-Fi costuma funcionar.
+- Quem cria a sala precisa ficar com o jogo aberto: é o aparelho dele que comanda a partida.
+- Se você já tinha publicado a versão antiga, envie todos os arquivos de novo por cima.
 
 ## Bom saber
 
@@ -22,4 +30,6 @@ Depois, troque o `link` do Taco Betis no arquivo `js/jogos.js` do Tito Games por
 - `js/regras.js`: pontos, distâncias, velocidade e dificuldade dos bots
 - `js/itens.js`: tacos, bolas, garrafas, acessórios e preços
 - `js/roupas.js` e `js/boneco.js`: roupas e personagens
+- `js/rede.js`: salas e conexão; `controle.html`: o controle do celular
+- `css/telas.css`: menus, modo escuro e tela de carregando
 - `js/mapas/`: Rua 27 e Sítio do Netto
