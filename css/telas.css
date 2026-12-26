@@ -81,3 +81,5 @@ body:is([data-n="2"],[data-n="3"],[data-n="4"]) .hud::after{content:'';position:
 body:is([data-n="2"],[data-n="3"],[data-n="4"]).temToque .dica{top:auto;bottom:18px;max-width:calc(100% - 24px)}body:is([data-n="2"],[data-n="3"],[data-n="4"]).temToque .comToque .dica{bottom:auto;top:108px;max-width:52%}body:is([data-n="2"],[data-n="3"],[data-n="4"]) .comToque .aviso{top:58%}
 .dica.ja{background:#3ddc6b;color:#231632}
 @media(max-width:560px){#divide{flex-direction:column;text-align:center}#divide .seg{flex-wrap:wrap}}
+/* versão que aparece no Tito Games */
+versao-tito{display:block;padding:4px 10px;border-radius:9px;background:var(--cal);color:var(--ink);align-self:center;text-align:center;font-weight:800;font-size:15px;opacity:.85}versao-tito:empty{display:none}

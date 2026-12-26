@@ -30,7 +30,7 @@
 
 <main id="menu" hidden>
 <section id="t-inicio" class="inicio" aria-label="Menu inicial"><h1>Taco<br>Betis</h1><div class="grandes"><button id="jogaOff" class="gr" type="button" data-vai><b>Jogar offline</b><span>De 1 a 4 pessoas neste aparelho</span></button><button id="jogaOn" class="gr on" type="button"><b>Jogar online</b><span>Salas públicas ou privadas</span></button></div>
-  <div class="menores"><button id="btLoja" type="button">Loja <span class="saldo" title="Suas moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#ffc52e" stroke="#231632" stroke-width="2"/><path d="M10 5h4v2.500c0 1.500 2 2.200 2 4.500v6H8v-6c0-2.300 2-3 2-4.500z" fill="#c27a00"/></svg><b>0</b></span></button><button id="btComo" type="button">Como se joga</button><button id="btOpc" type="button">Opções</button><button class="tema" type="button">Modo escuro</button></div></section>
+  <div class="menores"><button id="btLoja" type="button">Loja <span class="saldo" title="Suas moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#ffc52e" stroke="#231632" stroke-width="2"/><path d="M10 5h4v2.500c0 1.500 2 2.200 2 4.500v6H8v-6c0-2.300 2-3 2-4.500z" fill="#c27a00"/></svg><b>0</b></span></button><button id="btComo" type="button">Como se joga</button><button id="btOpc" type="button">Opções</button><button class="tema" type="button">Modo escuro</button><button type="button" onclick="location.href='https://enosgomes.github.io/tito-games/'">Mais jogos no Tito Games</button><versao-tito jogo="taco-betis"></versao-tito></div></section>
 <section id="t-ajustes" class="tela" hidden aria-label="Ajustes"><header class="cima"><button data-volta type="button">Voltar</button><h2>Ajustes</h2><span class="saldo" title="Suas moedas"><svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#ffc52e" stroke="#231632" stroke-width="2"/><path d="M10 5h4v2.500c0 1.500 2 2.200 2 4.500v6H8v-6c0-2.300 2-3 2-4.500z" fill="#c27a00"/></svg><b>0</b></span></header><div class="rola duas">
   <div class="col"><fieldset id="blocoN"><legend>Quantas pessoas vão jogar?</legend><div class="seg" id="sN"></div></fieldset><div id="abasJ" class="seg"></div><div id="pessoa"></div></div>
   <div class="col" id="ajPartida"><fieldset><legend>Mapa</legend><div class="seg" id="sMapa"></div></fieldset>
@@ -99,7 +99,7 @@
   <label class="reg" for="camEixo"><span>Eixo (giro)</span><output id="oEixo" for="camEixo"></output><input id="camEixo" type="range" min="-60" max="60" step="1"></label>
   <label class="reg" for="camAng"><span>Inclinação</span><output id="oAng" for="camAng"></output><input id="camAng" type="range" min="-10" max="80" step="1"></label>
   <div class="pe"><button id="camPadrao" type="button">Voltar ao padrão</button><button id="camPronto" class="forte fecha" type="button">Pronto</button></div></section>
-<section id="fim" hidden aria-labelledby="ft"><h2 id="ft"></h2><div id="barrona"><i><b></b></i><i><b></b></i></div><p id="ganhos"></p><div id="listas" hidden></div><div id="fimBts" hidden><button id="deNovo" class="forte" type="button">Jogar de novo</button><button id="rever" type="button">Rever a última jogada</button><button id="mudar" type="button">Voltar ao menu</button></div></section>
+<section id="fim" hidden aria-labelledby="ft"><h2 id="ft"></h2><div id="barrona"><i><b></b></i><i><b></b></i></div><p id="ganhos"></p><div id="listas" hidden></div><div id="fimBts" hidden><button id="deNovo" class="forte" type="button">Jogar de novo</button><button id="rever" type="button">Rever a última jogada</button><button id="mudar" type="button">Voltar ao menu</button><button type="button" onclick="location.href='https://enosgomes.github.io/tito-games/'">Mais jogos no Tito Games</button></div></section>
 <noscript><p>Ative o JavaScript do navegador para jogar.</p></noscript>
 <script type="module">
 /* cada etapa que termina empurra a bola para mais perto da garrafa */
@@ -109,5 +109,6 @@ try {
   await import('./js/jogo.js');
 } catch (e) { console.error(e); const c = document.getElementById('carregando'); c.hidden = false; document.getElementById('cPct').hidden = true; document.getElementById('cTxt').textContent = 'O 3D não abriu neste aparelho. Atualize o navegador ou tente em outro.'; }
 </script>
+<script async src="https://enosgomes.github.io/tito-games/js/versao.js"></script>
 </body>
 </html>
