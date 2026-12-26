@@ -2,6 +2,7 @@
    Um time fica com os tacos e defende as garrafas; o outro arremessa.
    Rebateu: os batedores podem correr e bater os tacos no meio. Para bater de novo, cada um precisa chegar ao outro círculo.
    Garrafa derrubada: o jogo acaba, quem derrubou leva 50 pontos e os times trocam de lugar.
+   No arremesso vale só a garrafa do outro lado. Tentar a da própria frente é falta: 10 pontos para quem está com os tacos.
    Com um batedor dentro do círculo, aquela garrafa só pode ser derrubada por quem está do outro lado. */
 import { RAIO } from './arena.js';
 const { sin, cos, hypot, atan2, sqrt, min, max, abs, sign, random, PI } = Math;
@@ -9,6 +10,7 @@ export const giro = (a, b) => atan2(sin(b - a), cos(b - a)), acaso = (a, b) => a
 /* ================= AJUSTES FÁCEIS ================= */
 export const BATIDA = 10, META = 50; /* pontos de cada batida; quem chega à META ganha. Derrubar a garrafa vale a META inteira */
 export const L = 8.4;              /* distância do meio até cada garrafa, em metros */
+export const FALTA = 10;            /* arremessar na garrafa da própria frente dá estes pontos ao outro time */
 export const RODA = 1.25;          /* raio do círculo da base */
 export const LINHA = 1.55;         /* a linha do arremesso fica a esta distância da garrafa, para trás */
 export const PEGA = 1.45, TEMPOPEGA = .3; /* alcance da mão ao apertar agarrar, em metros, e por quanto tempo ela fica aberta */
@@ -103,7 +105,7 @@ export class Jogo {
     const vale = this.fase === 'arremesso' || this.fase === 'solta';
     if (vale && i.tiro && (e.carga > 0 || !e.segurou)) { if (!e.carga) e.sobe = 1; e.carga += e.sobe * dt / .85; if (e.carga >= 1) { e.carga = 1; e.sobe = -1; } if (e.carga < .06 && e.sobe < 0) e.sobe = 1; e.carga = max(.02, e.carga); }
     else if (vale && !i.tiro && e.carga > 0) { const f = e.carga; e.carga = 0; this.lanca(e, f); }
-    if (this.fase === 'arremesso' && b.dono === e && this.tf > (e.carga ? ESPERA + 6 : ESPERA)) { e.carga = 0; this.lanca(e, .55); }
+    if (this.fase === 'arremesso' && b.dono === e && this.tf > (e.carga ? ESPERA + 6 : ESPERA)) { e.carga = 0; const g = this.garrafa(-this.lado); e.mirar = { x: g.x, y: .4, z: g.z }; this.lanca(e, .55); }
     e.segurou = i.tiro;
   }
   /* arremesso com força f (0 a 1): na faixa boa vai reto; fora dela, foge. Andar de lado na hora de soltar dá efeito */
@@ -111,8 +113,11 @@ export class Jogo {
     const b = this.bola, T = b.T, m = e.mirar, fora = max(0, FORCA[0] - f, f - FORCA[1]) / e.A.mira, er = .015 + fora * .085, ox = e.x + sin(e.r) * .35, oz = e.z + cos(e.r) * .35, oy = e.y + 1.25; let dx = m.x - ox, dz = m.z - oz; const d0 = hypot(dx, dz) || 1, an = atan2(dx, dz) + sino() * er, v = (this.fase === 'arremesso' ? 11 + 8 * f : 11 + 11 * f) * T.v, d = min(d0, this.fase === 'arremesso' ? 30 : 6 + 30 * f), t = d / v, ty = max(RB, min(3, m.y));
     dx = sin(an); dz = cos(an); let ef = 0; if (this.fase === 'arremesso') { const lado = e.vx * -dz + e.vz * dx; ef = e.ef ?? (abs(lado) > .5 ? sign(lado) * 3.2 * T.efeito : 0); e.ef = undefined; }
     Object.assign(b, { dono: null, quem: e, x: ox, y: oy, z: oz, vx: dx * v - -dz * ef * t / 2, vz: dz * v - dx * ef * t / 2, vy: (ty - oy + .5 * GB * t * t) / t + sino() * fora * 1.5, cx: -dz * ef, cz: dx * ef, rebatida: false, quicou: false, passe: this.fase === 'solta', deS: ox < this.cx ? -1 : 1 }); for (const q of this.gente) { q.bot.erro = sino() * this.N.tempo; q.bot.bateu = false; q.bot.rumo = (random() < .5 ? -1 : 1) * acaso(.15, 1); } e.golpe = .32; e.semPega = this.fase === 'arremesso' ? 1.95 : .5; /* quem arremessou demora a se recompor */ this.ev.lanca?.(e, f, ef);
+    /* mirou na garrafa da própria frente? */ const mg = this.garrafa(this.lado); b.feio = this.fase === 'arremesso' && hypot(m.x - mg.x, m.z - mg.z) < .8;
     if (this.fase === 'arremesso') { this.fase = 'voo'; this.tf = 0; }
   }
+  /* jogou na garrafa da própria frente: 10 pontos para os batedores e arremessa de novo */
+  falta_(e, g) { const b = this.bola; g.treme = .5; b.feio = false; b.vx *= -.2; b.vz *= -.2; b.cx = b.cz = 0; this.ev.falta?.(e); this.soma(this.bate, FALTA, 'falta'); if (!this.venceu) this.encerra('falta', e); }
   /* há um batedor dentro do círculo desta garrafa? */
   dentro(e, g) { return hypot(e.x - g.x, e.z - g.z) < RODA + .1; }
   guarda(g) { return this.time(this.bate).find(e => this.dentro(e, g)); }
@@ -140,8 +145,10 @@ export class Jogo {
     b.giro += hypot(b.vx, b.vz) * dt / RB;
     if (this.fase === 'fim') return;
     /* garrafas */
-    if (b.quem && !this.taco(b.quem)) for (const g of this.garrafas) { if (g.caida || this.fase === 'voo' && g.s === this.lado) continue; const R0 = RB * b.T.raio, sx = b.x - x0, sz = b.z - z0, k = max(0, min(1, ((g.x - x0) * sx + (g.z - z0) * sz) / (sx * sx + sz * sz || 1))), y = y0 + (b.y - y0) * k; if (hypot(x0 + sx * k - g.x, z0 + sz * k - g.z) > .15 + R0 || y > .7 + R0 || hypot(b.vx, b.vz) < 1.5) continue;
+    if (b.quem && !this.taco(b.quem)) for (const g of this.garrafas) { if (g.caida) continue; const minha = this.fase === 'voo' && g.s === this.lado; if (minha && this.tf > 1) continue; const R0 = RB * b.T.raio, sx = b.x - x0, sz = b.z - z0, k = max(0, min(1, ((g.x - x0) * sx + (g.z - z0) * sz) / (sx * sx + sz * sz || 1))), y = y0 + (b.y - y0) * k; if (hypot(x0 + sx * k - g.x, z0 + sz * k - g.z) > .15 + R0 || y > .7 + R0 || hypot(b.vx, b.vz) < 1.5) continue;
+      if (minha) { this.falta_(b.quem, g); return; }
       if (this.pode(g, b.deS)) { this.cai(g, b); return; } if (g.treme > 0) continue; /* protegida: a bola bate e volta */ g.treme = .5; const n = atan2(b.x - g.x, b.z - g.z), v = hypot(b.vx, b.vz) * .35; b.vx = sin(n) * v; b.vz = cos(n) * v; this.ev.protegida?.(g, b.quem); }
+    if (this.fase === 'voo' && b.feio && b.quicou) { this.falta_(b.quem, this.garrafa(this.lado)); return; }
     /* mãos */
     for (const e of this.gente) { if (this.taco(e) || e.semPega > 0 || b.dono) continue; if (this.fase === 'voo' && (e.base === this.lado || (b.x - this.cx) * -this.lado < L + .3)) continue; if (e.humano && e.agarra <= 0) continue; if (hypot(b.x - e.x, b.z - e.z) > (e.humano ? PEGA : .8) * e.A.pega || b.y - e.y > 1.95 || b.y < e.y - .3) continue; b.dono = e; e.agarra = 0; e.segurou = e.inp.tiro; e.bot.pensa = acaso(.1, .3) + this.N.reage * .4; e.pegou++; this.ev.pega?.(e); if (this.fase === 'voo') this.encerra('passou', e); break; }
   }
