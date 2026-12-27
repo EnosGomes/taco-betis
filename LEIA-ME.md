@@ -23,7 +23,7 @@ Depois, troque o `link` do Taco Betis no arquivo `js/jogos.js` do Tito Games por
 
 - Em Controles, escolha "Controle do Wii". Só aparece no Chrome ou Edge de computador, no site publicado (`https`) ou em `localhost`.
 - Precisa ser o Wii Remote Plus ou ter a peça MotionPlus. Liga pela DolphinBar no modo 4 ou por Bluetooth.
-- Na primeira vez, o jogo pede três movimentos para calibrar. No Ubuntu, falta liberar o acesso uma vez: o comando aparece na tela.
+- Não precisa calibrar: deixe parado 1 segundo depois de conectar. Segure A para correr sozinho e balance para bater ou arremessar. No Ubuntu, falta liberar o acesso uma vez: o comando aparece na tela.
 
 ## Bom saber
 

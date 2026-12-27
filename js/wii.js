@@ -3,18 +3,25 @@
 export const temWii = () => 'hid' in navigator && isSecureContext;
 const WII = [{ vendorId: 0x057e, productId: 0x0306 }, { vendorId: 0x057e, productId: 0x0330 }];
 const BIT = [['esq', 0, 1], ['dir', 0, 2], ['baixo', 0, 4], ['cima', 0, 8], ['mais', 0, 16], ['dois', 1, 1], ['um', 1, 2], ['b', 1, 4], ['a', 1, 8], ['menos', 1, 16], ['home', 1, 128]];
-export const SINAL = { lado: 1, alto: 1, punho: 1, tomba: -1, frente: 0, feito: false };   // o calibra() acerta e guarda
-try { Object.assign(SINAL, JSON.parse(localStorage.getItem('wii-eixos'))); } catch {}
-const ZERO = 7800;
+/* sentido de cada eixo. É igual em todo Wii Remote Plus e MotionPlus (conferido no código do Dolphin), então não precisa calibrar.
+   Os giros crescem para a esquerda, para baixo e no sentido anti-horário; a aceleração cresce para a esquerda e para trás.
+   Quem tiver um controle diferente inverte na tela de teste. */
+const FABRICA = { lado: -1, alto: -1, punho: -1, tomba: 1, frente: -1 };
+export const SINAL = { ...FABRICA };
+try { const v = JSON.parse(localStorage.getItem('taco-betis-wii')) || {}; for (const k in FABRICA) if (v[k] === 1 || v[k] === -1) SINAL[k] = v[k]; } catch {}
+const ZERO = 8000;
 const dorme = ms => new Promise(r => setTimeout(r, ms));
 
-const guardaSinal = () => { try { localStorage.setItem('wii-eixos', JSON.stringify(SINAL)); } catch {} };
+const guardaSinal = () => { try { localStorage.setItem('taco-betis-wii', JSON.stringify(SINAL)); } catch {} };
+/* inverte um lado: 'lado', 'alto' ou 'punho'. A inclinação medida pelo peso inverte junto */
+export function inverte(k) { SINAL[k] *= -1; if (k === 'alto') SINAL.frente *= -1; if (k === 'punho') SINAL.tomba *= -1; guardaSinal(); for (const w of wiis) if (w) { w.quat = [0, 0, 0, 1]; w.nasceu = performance.now(); } }
+export const deFabrica = () => { Object.assign(SINAL, FABRICA); guardaSinal(); };
 const vezes = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
 const roda = (q, v) => vezes(vezes(q, [...v, 0]), [-q[0], -q[1], -q[2], q[3]]).slice(0, 3);
 export class ControleWii {
   constructor(dev) {
     Object.assign(this, { dev, botoes: {}, giro: { lado: 0, alto: 0, punho: 0 }, mira: { x: 0, y: 0 }, acel: { x: 0, y: 0, z: 1 }, nunchuk: null, temMotion: false, pilhaFraca: false,
-      zero: [ZERO, ZERO, ZERO], zeroR: [ZERO, ZERO, ZERO], kL: [.06, .06, .06], kR: [.24, .24, .24], soma: [0, 0, 0], paradoEm: 0, golpes: [], sensivel: 1, quat: [0, 0, 0, 1], vel: 0, visto: 0, motor: 0, pronto: false });
+      zero: [ZERO, ZERO, ZERO], zeroR: [ZERO, ZERO, ZERO], kL: [.06, .06, .06], kR: [.24, .24, .24], golpes: [], sensivel: 1, quat: [0, 0, 0, 1], vel: 0, nasceu: 0, temZero: false, leituras: 0, porS: 0, cru: [0, 0, 0], visto: 0, motor: 0, pronto: false });
     this.esperas = []; this.fila = Promise.resolve(); this.pico = null; this.descanso = 0; this.parado = null; this.quando = 0;
     this.ouvinte = e => this.le(e.reportId, new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength));
   }
@@ -53,7 +60,7 @@ export class ControleWii {
     const c = await this.lePedaco(0x16, 8, false).catch(() => null); // 0 g e 1 g de cada eixo
     this.cal = c && [0, 1, 2].every(i => c[4 + i] - c[i] > 8) ? [0, 1, 2].map(i => [c[i] * 4, (c[4 + i] - c[i]) * 4]) : [[512, 104], [512, 104], [512, 104]];
     await this.ligaMotion(); await this.modo();
-    this.pronto = true; this.treme(200); return this;
+    this.pronto = true; this.nasceu = performance.now(); this.treme(200); return this;
   }
   async ligaMotion() {
     this.mexendo = true;
@@ -95,17 +102,6 @@ export class ControleWii {
     if (!kR.every(v => v > .1 && v < .5) || !kL.every(v => v > .025 && v < .115)) return; // números sem sentido: fica com o padrão
     Object.assign(this, { zeroR: zR, kR, kL }); if (!this.temZero) this.zero = zL;
   }
-  // passo(n) mostra na tela: 0 "Deite na mesa e solte", 1 "Aponte para o teto", 2 "Gire como uma chave, no sentido horário", 3 "Vire para a direita", 4 "Pronto"
-  async calibra(passo) {
-    const ate = async f => { while (!f()) { if (!this.ligado) throw new Error('caiu'); await dorme(30); } }, a = this.acel, s = {};
-    for (const [n, i, nome, serve] of [[1, 1, 'alto', () => Math.abs(a.y) > .8], [2, 2, 'punho', () => Math.abs(a.x) > .8], [3, 0, 'lado', () => a.z > .7]]) {
-      passo(0); const t = performance.now(); await ate(() => this.paradoEm > t + 600 && a.z > .85);
-      this.soma = [0, 0, 0]; passo(n); await ate(() => serve() && Math.abs(this.soma[i]) > 60);
-      s[nome] = Math.sign(this.soma[i]); if (n === 1) s.frente = Math.sign(a.y); if (n === 2) s.tomba = Math.sign(a.x);
-    }
-    Object.assign(SINAL, s, { feito: true }); guardaSinal();
-    this.golpes.length = 0; this.centro(); passo(4);
-  }
   desliga() { this.dev.removeEventListener('inputreport', this.ouvinte); this.pronto = false; return this.dev.close().catch(() => {}); }
   treme(ms = 150) { this.motor = 1; this.manda(0x10, [0]).catch(() => {}); clearTimeout(this.tMotor); this.tMotor = setTimeout(() => { this.motor = 0; this.manda(0x10, [0]).catch(() => {}); }, ms); }
   /* aqui passa a ser "para a frente": zera a mira e o rumo do taco, sem mexer na inclinação */
@@ -113,13 +109,14 @@ export class ControleWii {
   /* posição no ar: soma o giro e usa o peso (a gravidade) para não entortar com o tempo. x direita, y cima, z para trás */
   posiciona(dt) {
     const G = this.giro, a = this.acel, k = Math.PI / 360 * dt; let q = vezes(this.quat, [G.alto * k, -G.lado * k, -G.punho * k, 1]);
-    /* sentido do eixo comprido: aprende sozinho se a calibração veio de outro jogo */
-    if (!SINAL.frente) { if (this.ay !== undefined && Math.abs(G.alto) > 25 && Math.abs(G.alto) < 250) { this.pende = (this.pende || 0) + Math.sign(G.alto) * (a.y - this.ay); if (Math.abs(this.pende) > .7) { SINAL.frente = Math.sign(this.pende); guardaSinal(); } } this.ay = a.y; }
     const n = Math.hypot(a.x, a.y, a.z); this.vel = Math.hypot(G.lado, G.alto, G.punho);
-    if (SINAL.frente && n > .85 && n < 1.15 && this.vel < 120) { const m = roda(q, [-a.x * SINAL.tomba / n, a.z / n, -a.y * SINAL.frente / n]), f = Math.min(1, dt * 2.5) / 2; q = vezes([-m[2] * f, 0, m[0] * f, 1], q); }
+    const novo = performance.now() - this.nasceu < 900; /* acabou de ligar: pega a inclinação na hora */
+    if (n > .8 && n < 1.2 && this.vel < (novo ? 400 : 130)) { const m = roda(q, [-a.x * SINAL.tomba / n, a.z / n, -a.y * SINAL.frente / n]), f = Math.min(1, dt * (novo ? 12 : 2.5)) / 2; q = vezes([-m[2] * f, 0, m[0] * f, 1], q); }
+    /* o rumo escorrega aos poucos em todo sensor de giro. Quase parado e quase de frente, volta devagar para o centro */
+    if (this.vel < 60) { const d = roda(q, [0, 0, -1]), e = Math.atan2(d[0], -d[2]); if (Math.hypot(d[0], d[2]) > .4 && Math.abs(e) < .6) q = vezes([0, e * dt * .1, 0, 1], q); this.mira.x *= 1 - dt * .08; }
     const l = Math.hypot(...q); this.quat = q.map(v => v / l);
   }
-  get ligado() { return this.pronto && performance.now() - this.visto < 1500; }
+  get ligado() { return this.pronto && performance.now() - this.visto < 2500; }
 
   // ---------- o que chega ----------
   le(id, d) {
@@ -131,7 +128,8 @@ export class ControleWii {
     if (id !== 0x37 || d.length < 21) return;
     const cru = [d[2] << 2 | d[0] >> 5 & 3, d[3] << 2 | (d[1] >> 5 & 1) << 1, d[4] << 2 | (d[1] >> 6 & 1) << 1];
     ['x', 'y', 'z'].forEach((k, i) => { this.acel[k] = (cru[i] - this.cal[i][0]) / this.cal[i][1]; });
-    const x = d.subarray(15, 21);
+    if (++this.leituras && agora - (this.contaT || 0) > 1000) { this.porS = this.leituras; this.leituras = 0; this.contaT = agora; }
+    const x = d.subarray(15, 21); if (!this.temMotion && !this.mexendo) this.semGiro(agora);
     if (!this.temMotion || this.mexendo) return;
     if (!(x[5] & 2)) { // vez do Nunchuk
       if (this.comNunchuk) this.nunchuk = { x: eixo(x[0]), y: eixo(x[1]), z: !(x[5] & 4), c: !(x[5] & 8) };
@@ -143,13 +141,8 @@ export class ControleWii {
     this.gira([x[0] | x[3] >> 2 << 8, x[2] | x[5] >> 2 << 8, x[1] | x[4] >> 2 << 8], [x[3] & 2, x[3] & 1, x[4] & 2], agora);
   }
   gira(v, lento, agora) { // ordem: lado, alto, punho
-    const dt = Math.min(.05, (agora - this.quando) / 1000 || 0); this.quando = agora;
-    // parado na mesa por 0,6 s: este é o zero de verdade. Depois da primeira vez, só acerta pouco, para não confundir com mira lenta
-    const p = this.parado, perto = this.temZero ? 60 : 600, quieto = lento.every(Boolean) && v.every((n, i) => Math.abs(n - this.zero[i]) < perto && (!p || Math.abs(n - p.soma[i] / p.n) < 25));
-    if (!quieto) this.parado = null;
-    else if (!p) this.parado = { soma: [...v], n: 1, desde: agora };
-    else { p.n++; v.forEach((n, i) => { p.soma[i] += n; }); if (agora - p.desde > 600) { this.zero = p.soma.map(s => s / p.n); this.temZero = true; this.parado = null; this.paradoEm = agora; } }
-    const g = v.map((n, i) => { const r = lento[i] ? (n - this.zero[i]) * this.kL[i] : (n - this.zeroR[i]) * this.kR[i]; this.soma[i] += r * dt; return Math.abs(r) < .6 ? 0 : r; });
+    const dt = Math.min(.05, (agora - this.quando) / 1000 || 0); this.quando = agora; this.cru = v; this.acertaZero(v, lento, agora);
+    const g = v.map((n, i) => { const r = lento[i] ? (n - this.zero[i]) * this.kL[i] : (n - this.zeroR[i]) * this.kR[i]; return Math.abs(r) < .6 ? 0 : r; });
     const G = this.giro; G.lado = g[0] * SINAL.lado; G.alto = g[1] * SINAL.alto; G.punho = g[2] * SINAL.punho;
     // controle virado de lado: gira a mira junto
     const a = this.acel, t = Math.hypot(a.x, a.z) > .4 ? Math.atan2(a.x * SINAL.tomba, a.z) : 0, c = Math.cos(t), s = Math.sin(t);
@@ -157,6 +150,21 @@ export class ControleWii {
     this.mira.y = Math.max(-45, Math.min(45, this.mira.y + (G.alto * c - G.lado * s) * dt));
     this.posiciona(dt); this.balanca(agora);
   }
+  /* zero do sensor: meio segundo com o controle quieto basta. Olha a média e o tremido, então chiado, mesa que vibra ou número de fábrica errado não travam */
+  acertaZero(v, lento, agora) {
+    const a = this.acel, A = [a.x, a.y, a.z]; let j = this.janela;
+    if (!lento.every(Boolean)) { this.janela = null; this.firme = 0; return; }
+    if (!j) { this.janela = { t: agora, n: 1, s: [...v], q: v.map(x => x * x), lo: [...A], hi: [...A] }; return; }
+    j.n++; v.forEach((x, i) => { j.s[i] += x; j.q[i] += x * x; }); A.forEach((x, i) => { j.lo[i] = Math.min(j.lo[i], x); j.hi[i] = Math.max(j.hi[i], x); });
+    if (agora - j.t < 500 || j.n < 15) return; this.janela = null;
+    const m = j.s.map(x => x / j.n), treme = Math.max(...j.q.map((x, i) => Math.sqrt(Math.max(0, x / j.n - m[i] * m[i])))), mexe = Math.max(...j.hi.map((x, i) => x - j.lo[i]));
+    if (treme > 30 || mexe > .16 || m.some(x => x < 3500 || x > 12500)) { this.firme = 0; return; }
+    this.firme = (this.firme || 0) + 1; const longe = Math.max(...m.map((x, i) => Math.abs(x - this.zero[i])));
+    /* muito longe do zero atual? Só aceita se ficou firme por mais tempo: ninguém gira a mão tão certinho */ if (this.temZero && longe > 200 && this.firme < 3) return;
+    const k = this.temZero && longe < 200 ? .5 : 1; this.zero = this.zero.map((z, i) => z + (m[i] - z) * k); this.zeroR = this.zeroR.map((z, i) => Math.abs(z - this.zero[i]) > 150 ? this.zero[i] : z); if (!this.temZero) { this.temZero = true; this.centro(); }
+  }
+  /* sem MotionPlus: o tranco do balanço ainda dá para sentir pela aceleração */
+  semGiro(agora) { const a = this.acel, n = Math.hypot(a.x, a.y, a.z), G = this.giro; G.lado = G.alto = G.punho = 0; const dt = Math.min(.05, (agora - this.quando) / 1000 || 0); this.quando = agora; this.posiciona(dt); if (n * this.sensivel > 2.3 && agora > this.descanso) { this.descanso = agora + 450; this.golpes.push({ forca: Math.min(1, .4 + (n - 2.3) / 4), para: 'direita', efeito: 0, quando: agora }); } }
   balanca(agora) {
     const G = this.giro, vel = Math.hypot(G.lado, G.alto, G.punho) * this.sensivel;
     if (!this.pico) { if (vel > 200 && agora > this.descanso) this.pico = { vel, G: { ...G }, desde: agora }; return; }
@@ -170,7 +178,7 @@ export class ControleWii {
     this.golpes.push({ forca: Math.min(1, .3 + (this.pico.vel - 200) / 850), para, efeito: Math.max(-1, Math.min(1, P.punho / 500)), quando: agora });
     this.pico = null; this.descanso = agora + 250;
   }
-  tiraGolpe() { const g = this.golpes.shift(); this.golpes.length = 0; return g && performance.now() - g.quando < 200 ? g : null; }
+  tiraGolpe() { const g = this.golpes.shift(); this.golpes.length = 0; return g && performance.now() - g.quando < 300 ? g : null; }
 }
 const eixo = b => { const v = (b - 128) / 95; return Math.abs(v) < .2 ? 0 : Math.max(-1, Math.min(1, v)); };
 

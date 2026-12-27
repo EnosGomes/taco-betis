@@ -108,8 +108,8 @@ export class Jogo {
     if (i.pega && !e.pegAntes && b.dono !== e && !(e.agT > this.t0)) { e.agarra = TEMPOPEGA; e.agT = this.t0 + .5; this.ev.agarra?.(e); } e.pegAntes = i.pega;
     if (b.dono !== e) { e.carga = 0; e.segurou = i.tiro; return; }
     const vale = this.fase === 'arremesso' || this.fase === 'solta';
-    /* Wii: segura B para armar o braço e balança para arremessar. A força do braço vira a força do arremesso */
-    if (i.wii) { if (i.tiro) e.armou = this.t0 + .3; e.carga = vale && i.tiro ? .78 : 0; if (vale && golpe && e.armou > this.t0) { e.carga = 0; e.armou = 0; this.lanca(e, min(.95, .56 + .36 * golpe)); return; } if (this.fase === 'arremesso' && this.tf > (i.tiro ? ESPERA + 6 : ESPERA)) { e.carga = 0; const g = this.garrafa(-this.lado); e.mirar = { x: g.x, y: .4, z: g.z }; this.lanca(e, .55); } return; }
+    /* Wii: balança para arremessar. Segurando B, qualquer balanço vale; sem B, só um balanço firme, para não soltar sem querer. A força do braço vira a força do arremesso */
+    if (i.wii) { if (i.tiro) e.armou = this.t0 + .3; e.carga = vale && i.tiro ? .78 : 0; if (vale && golpe && (e.armou > this.t0 || golpe > .5 && this.tf > .8)) { e.carga = 0; e.armou = 0; this.lanca(e, min(.95, .56 + .36 * golpe)); return; } if (this.fase === 'arremesso' && this.tf > (i.tiro ? ESPERA + 6 : ESPERA)) { e.carga = 0; const g = this.garrafa(-this.lado); e.mirar = { x: g.x, y: .4, z: g.z }; this.lanca(e, .55); } return; }
     if (vale && i.tiro && (e.carga > 0 || !e.segurou)) { if (!e.carga) e.sobe = 1; e.carga += e.sobe * dt / .85; if (e.carga >= 1) { e.carga = 1; e.sobe = -1; } if (e.carga < .06 && e.sobe < 0) e.sobe = 1; e.carga = max(.02, e.carga); }
     else if (vale && !i.tiro && e.carga > 0) { const f = e.carga; e.carga = 0; this.lanca(e, f); }
     if (this.fase === 'arremesso' && b.dono === e && this.tf > (e.carga ? ESPERA + 6 : ESPERA)) { e.carga = 0; const g = this.garrafa(-this.lado); e.mirar = { x: g.x, y: .4, z: g.z }; this.lanca(e, .55); }
@@ -119,7 +119,7 @@ export class Jogo {
      Balançar sem bola chegando é só treino e não atrapalha a tacada de verdade */
   balanco(e, g) {
     e.gWii = g; const b = this.bola; let f = 9; if (this.vindo(e)) { const x = e.x + sin(e.r) * .8, z = e.z + cos(e.r) * .8, v = hypot(b.vx, b.vz) || 1; f = (((x - b.x) * b.vx + (z - b.z) * b.vz) / v - ALCANCE * e.T.alcance * .8) / v - CERTO + ADIANTA; }
-    if (f > .3) { this.ev.tacada?.(e, true); return; } if (e.pausaT > this.t0) return; e.pausaT = this.t0 + .62; e.tacada = 0; this.ev.tacada?.(e); if (f < -.13) return; e.marca = this.t0 + max(0, f + CERTO - ADIANTA); e.marcaEl = CERTO + f; this.bateWii(e);
+    if (f > .3) { this.ev.tacada?.(e, true); return; } if (e.pausaT > this.t0) return; e.pausaT = this.t0 + .5; e.tacada = 0; this.ev.tacada?.(e); f /= 1.4; /* folga: balançar o braço é menos exato que apertar um botão */ if (f < -.13) return; e.marca = this.t0 + max(0, f * 1.4 + CERTO - ADIANTA); e.marcaEl = CERTO + f; this.bateWii(e);
   }
   bateWii(e) { if (this.t0 < e.marca) return; e.marca = 0; if (this.vindo(e)) this.contato(e, e.marcaEl, .9 + .2 * e.gWii); }
   /* arremesso com força f (0 a 1): na faixa boa vai reto; fora dela, foge. Andar de lado na hora de soltar dá efeito */

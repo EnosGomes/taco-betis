@@ -46,11 +46,12 @@ export function rotulo(h, i) { if (i === 'pega') { if (h.tipo === 'teclado') ret
 const morta = (x, y) => { const l = hypot(x, y); if (l < .16) return [0, 0]; const k = min(1, (l - .16) / .8) / l; return [x * k, y * k]; }, T = (...c) => c.some(x => teclas.has(x));
 /* controle do Wii. j.bate: está com o taco agora. Com o taco, apontar não gira a câmera, senão cada balanço viraria a tela */
 function leWii(j, i, w, dt) {
+  /* A corre sozinho para o lugar certo (j.vai, em jogo.js): ninguém precisa achar as setas segurando um taco */
   const b = w.botoes, n = w.nunchuk, mexe = w.temMotion, g = w.tiraGolpe(), x = max(-1, min(1, (n?.x || 0) + !!b.dir - !!b.esq)), y = max(-1, min(1, -(n?.y || 0) + !!b.baixo - !!b.cima)); let gx = 0, gy = 0;
-  j.auto = j.bate || !n || !mexe; i.wii = mexe; i.tiro = !!b.b; i.pega = !!b.b || !!n?.z; i.pulo = !!b.a; i.desl = n ? !!n.c : hypot(x, y) > .3; j.tab = !!b.menos; j.vBt = !!b.um;
+  j.auto = j.bate || !n || !mexe; i.wii = true; j.vai = !!b.a; i.tiro = !!b.b; i.pega = !!b.b || !!n?.z; i.pulo = false; i.desl = n ? !!n.c : hypot(x, y) > .3; j.tab = !!b.menos; j.vBt = !!b.um;
   if (b.dois && !j.doisA) { w.centro(); j.centrou = true; } j.doisA = !!b.dois;
   if (mexe && !j.bate) { if (j.mw === w && w.vel < 220) { gx = (w.mira.x - j.mx0) * .028; gy = -(w.mira.y - j.my0) * .02; } j.mw = w; j.mx0 = w.mira.x; j.my0 = w.mira.y; if (abs(gx) > .5) gx = 0;
-    /* guarda para onde olhava um instante atrás: o balanço do arremesso não estraga a mira */ (j.olhou ||= []).push([j.cam.r, j.cam.p]); if (j.olhou.length > 14) j.olhou.shift(); if (g && b.b) [j.cam.r, j.cam.p] = j.olhou[0]; } else j.mw = null;
+    /* guarda para onde olhava um instante atrás: o balanço do arremesso não estraga a mira */ (j.olhou ||= []).push([j.cam.r, j.cam.p]); if (j.olhou.length > 14) j.olhou.shift(); if (g) [j.cam.r, j.cam.p] = j.olhou[0]; } else j.mw = null;
   if (g) { j.gT = .14; j.gF = g.forca; j.gUlt = g; } if (j.gT > 0) { j.gT -= dt; i.golpe = j.gF; }
   return [x, y, gx, gy];
 }
