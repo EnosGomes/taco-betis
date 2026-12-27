@@ -19,6 +19,12 @@ Depois, troque o `link` do Taco Betis no arquivo `js/jogos.js` do Tito Games por
 - Quem cria a sala precisa ficar com o jogo aberto: é o aparelho dele que comanda a partida.
 - Se você já tinha publicado a versão antiga, envie todos os arquivos de novo por cima.
 
+## Controle do Wii
+
+- Em Controles, escolha "Controle do Wii". Só aparece no Chrome ou Edge de computador, no site publicado (`https`) ou em `localhost`.
+- Precisa ser o Wii Remote Plus ou ter a peça MotionPlus. Liga pela DolphinBar no modo 4 ou por Bluetooth.
+- Na primeira vez, o jogo pede três movimentos para calibrar. No Ubuntu, falta liberar o acesso uma vez: o comando aparece na tela.
+
 ## Bom saber
 
 - Não precisa instalar nem compilar nada. Só não abre com dois cliques no `index.html`: precisa estar em um site. Para testar no computador, rode `python3 -m http.server` na pasta e abra `http://localhost:8000`.
@@ -31,6 +37,7 @@ Depois, troque o `link` do Taco Betis no arquivo `js/jogos.js` do Tito Games por
 - `js/itens.js`: tacos, bolas, garrafas, acessórios e preços
 - `js/roupas.js` e `js/boneco.js`: roupas e personagens
 - `js/regras.js`, `LINHA` e `PEGA`: a distância da linha do arremesso e o alcance da mão ao agarrar
+- `js/wii.js`: controle do Wii; em `js/regras.js`, `ADIANTA` acerta o tempo do balanço
 - `js/rede.js`: salas e conexão; `controle.html`: o controle do celular
 - `css/telas.css`: menus, modo escuro e tela de carregando
 - `js/mapas/`: Rua 27 e Sítio do Netto

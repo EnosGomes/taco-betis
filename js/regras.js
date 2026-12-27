@@ -17,6 +17,7 @@ export const PEGA = 1.45, TEMPOPEGA = .3; /* alcance da mão ao apertar agarrar,
 export const MEIO = 2.2;           /* até onde do meio a batida vale */
 export const ANDA = 5.2, CORRE = 6.8, FOLEGO = 2.8, RECUPERA = 5;
 export const TACADA = .34, CERTO = .13, ALCANCE = 1.05;  /* duração do golpe, instante perfeito e alcance do taco */
+export const ADIANTA = .11;        /* controle do Wii: o golpe é percebido no meio do balanço, este tempo depois de o braço começar */
 export const FORCA = [.66, .9];    /* faixa boa da força do arremesso */
 const G = 17, GB = 13, RB = .11, ESPERA = 12, LONGA = 24;
 /* bots
@@ -32,7 +33,7 @@ export const NIVEIS = {
 export const TACO0 = { forca: 1, alcance: 1, janela: 1, peso: 1 }, BOLA0 = { v: 1, quica: 1, atrito: 1, efeito: 1, raio: 1 }, ACC0 = { pega: 1, folego: 1, mira: 1, corre: 1 };
 /* moedas da partida */
 export const moedasDe = (e, jogos, venceu, nivel) => Math.round((e.batidas * 6 + e.rebateu * 2 + e.derrubou * 25 + e.pegou + jogos * 10 + (venceu ? 40 : 15)) * ({ facil: .7, medio: 1, dificil: 1.4 }[nivel] || 1));
-const NADA = () => ({ mx: 0, mz: 0, tiro: false, desl: false, pulo: false, pega: false });
+const NADA = () => ({ mx: 0, mz: 0, tiro: false, desl: false, pulo: false, pega: false, golpe: 0, wii: false });
 
 export class Jogo {
   constructor(arena, campo, ev, op = {}) {
@@ -101,16 +102,26 @@ export class Jogo {
   /* ---------- botão: taco para um time, braço para o outro ---------- */
   age(e, dt) {
     const i = e.inp, b = this.bola; if (e.tacada > 0) { const t = e.tacada; e.tacada = max(0, e.tacada - dt); if (this.vindo(e)) this.contato(e, TACADA - t); }
+    const golpe = i.golpe > 0 && !e.golpeA ? i.golpe : 0; e.golpeA = i.golpe > 0; if (e.marca) this.bateWii(e); if (golpe && this.taco(e)) return this.balanco(e, golpe);
     if (this.taco(e)) { if (i.tiro && !e.segurou && e.tacada <= 0 && !(e.pausaT > this.t0) && this.fase !== 'arremesso') { e.tacada = TACADA; e.pausaT = this.t0 + .62; this.ev.tacada?.(e); } else if (i.tiro && !e.segurou && this.fase === 'arremesso' && e.tacada <= 0) { e.tacada = TACADA; this.ev.tacada?.(e, true); } e.segurou = i.tiro; return; }
     /* agarrar: a mão abre por um instante e pega a bola que estiver ao alcance. Errou, espera um pouco */
     if (i.pega && !e.pegAntes && b.dono !== e && !(e.agT > this.t0)) { e.agarra = TEMPOPEGA; e.agT = this.t0 + .5; this.ev.agarra?.(e); } e.pegAntes = i.pega;
     if (b.dono !== e) { e.carga = 0; e.segurou = i.tiro; return; }
     const vale = this.fase === 'arremesso' || this.fase === 'solta';
+    /* Wii: segura B para armar o braço e balança para arremessar. A força do braço vira a força do arremesso */
+    if (i.wii) { if (i.tiro) e.armou = this.t0 + .3; e.carga = vale && i.tiro ? .78 : 0; if (vale && golpe && e.armou > this.t0) { e.carga = 0; e.armou = 0; this.lanca(e, min(.95, .56 + .36 * golpe)); return; } if (this.fase === 'arremesso' && this.tf > (i.tiro ? ESPERA + 6 : ESPERA)) { e.carga = 0; const g = this.garrafa(-this.lado); e.mirar = { x: g.x, y: .4, z: g.z }; this.lanca(e, .55); } return; }
     if (vale && i.tiro && (e.carga > 0 || !e.segurou)) { if (!e.carga) e.sobe = 1; e.carga += e.sobe * dt / .85; if (e.carga >= 1) { e.carga = 1; e.sobe = -1; } if (e.carga < .06 && e.sobe < 0) e.sobe = 1; e.carga = max(.02, e.carga); }
     else if (vale && !i.tiro && e.carga > 0) { const f = e.carga; e.carga = 0; this.lanca(e, f); }
     if (this.fase === 'arremesso' && b.dono === e && this.tf > (e.carga ? ESPERA + 6 : ESPERA)) { e.carga = 0; const g = this.garrafa(-this.lado); e.mirar = { x: g.x, y: .4, z: g.z }; this.lanca(e, .55); }
     e.segurou = i.tiro;
   }
+  /* Wii com o taco na mão. O balanço vale como se o botão tivesse sido apertado quando o braço começou: mesmo tempo certo, mesma chance.
+     Balançar sem bola chegando é só treino e não atrapalha a tacada de verdade */
+  balanco(e, g) {
+    e.gWii = g; const b = this.bola; let f = 9; if (this.vindo(e)) { const x = e.x + sin(e.r) * .8, z = e.z + cos(e.r) * .8, v = hypot(b.vx, b.vz) || 1; f = (((x - b.x) * b.vx + (z - b.z) * b.vz) / v - ALCANCE * e.T.alcance * .8) / v - CERTO + ADIANTA; }
+    if (f > .3) { this.ev.tacada?.(e, true); return; } if (e.pausaT > this.t0) return; e.pausaT = this.t0 + .62; e.tacada = 0; this.ev.tacada?.(e); if (f < -.13) return; e.marca = this.t0 + max(0, f + CERTO - ADIANTA); e.marcaEl = CERTO + f; this.bateWii(e);
+  }
+  bateWii(e) { if (this.t0 < e.marca) return; e.marca = 0; if (this.vindo(e)) this.contato(e, e.marcaEl, .9 + .2 * e.gWii); }
   /* arremesso com força f (0 a 1): na faixa boa vai reto; fora dela, foge. Andar de lado na hora de soltar dá efeito */
   lanca(e, f) {
     const b = this.bola, T = b.T, m = e.mirar, fora = max(0, FORCA[0] - f, f - FORCA[1]) / e.A.mira, bot = e.humano ? 0 : this.N, er = (.015 + fora * .085) * (bot ? min(1, bot.alvo * 3) : 1), ox = e.x + sin(e.r) * .35, oz = e.z + cos(e.r) * .35, oy = e.y + 1.25; let dx = m.x - ox, dz = m.z - oz; const d0 = hypot(dx, dz) || 1, an = atan2(dx, dz) + sino() * er, v = (this.fase === 'arremesso' ? 11 + 8 * f : 11 + 11 * f) * T.v * (bot ? bot.forca : 1), d = min(d0, this.fase === 'arremesso' ? 30 : 6 + 30 * f), t = d / v, ty = max(RB, min(3, m.y));
@@ -132,9 +143,9 @@ export class Jogo {
   vindo(e) { const b = this.bola; if (!this.taco(e) || b.dono || b.rebatida || !b.quem || this.taco(b.quem)) return false; if (this.fase === 'voo') return e.base !== this.lado; if (this.fase !== 'solta') return false; const v = hypot(b.vx, b.vz); if (v < 4) return false; const dx = e.x - b.x, dz = e.z - b.z, k = (dx * b.vx + dz * b.vz) / v; return k > -1 && abs(dx * b.vz - dz * b.vx) / v < 2; }
   /* quanto falta para a bola entrar no alcance do taco, descontando o tempo do golpe */
   falta(e) { const b = this.bola, x = e.x + sin(e.r) * .8, z = e.z + cos(e.r) * .8, v = hypot(b.vx, b.vz) || 1, d = ((x - b.x) * b.vx + (z - b.z) * b.vz) / v; return d <= 0 ? -1 : (d - ALCANCE * e.T.alcance * .8) / v - CERTO; }
-  contato(e, el) {
-    const b = this.bola, T = e.T, u = (el - CERTO) / T.janela; if (b.rebatida || el < .02 || u > .14 || b.y - e.y > 1.75) return; const x = e.x + sin(e.r) * .8, z = e.z + cos(e.r) * .8; if (hypot(b.x - x, b.z - z) > ALCANCE * T.alcance) return;
-    const q = max(0, 1 - abs(u) / .13), m = e.mirar, h = hypot(m.x - e.x, m.z - e.z) || 1, an = atan2(m.x - e.x, m.z - e.z) + u / .13 * .75 + sino() * .12, v = (6.5 + 14 * q ** .8) * T.forca * (e.humano ? 1 : sqrt(this.N.forca)), cima = max(-.5, min(1, (m.y - e.y - .9) / h));
+  contato(e, el, wii) {
+    const b = this.bola, T = e.T, u = (el - CERTO) / T.janela; if (b.rebatida || el < .02 || u > .14 || b.y - e.y > 1.75) return; const x = e.x + sin(e.r) * .8, z = e.z + cos(e.r) * .8; if (!wii && hypot(b.x - x, b.z - z) > ALCANCE * T.alcance) return;
+    const q = max(0, 1 - abs(u) / .13), m = e.mirar, h = hypot(m.x - e.x, m.z - e.z) || 1, an = atan2(m.x - e.x, m.z - e.z) + u / .13 * .75 + sino() * .12, v = (6.5 + 14 * q ** .8) * T.forca * (wii || 1) * (e.humano ? 1 : sqrt(this.N.forca)), cima = max(-.5, min(1, (m.y - e.y - .9) / h));
     Object.assign(b, { vx: sin(an) * v, vz: cos(an) * v, vy: 1.6 + q * acaso(4, 6.6) + cima * 7, y: max(.35, b.y), cx: 0, cz: 0, rebatida: true, quicou: false, quem: e, passe: false }); e.rebateu++; this.jog.q = q; this.solta(); this.ev.rebate?.(e, q);
   }
 
