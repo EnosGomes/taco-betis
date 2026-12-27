@@ -23,7 +23,8 @@ Depois, troque o `link` do Taco Betis no arquivo `js/jogos.js` do Tito Games por
 
 - Em Controles, escolha "Controle do Wii". Só aparece no Chrome ou Edge de computador, no site publicado (`https`) ou em `localhost`.
 - Precisa ser o Wii Remote Plus ou ter a peça MotionPlus. Liga pela DolphinBar no modo 4 ou por Bluetooth.
-- Não precisa calibrar: deixe parado 1 segundo depois de conectar. Segure A para correr sozinho e balance para bater ou arremessar. No Ubuntu, falta liberar o acesso uma vez: o comando aparece na tela.
+- Em Controle do Wii, no menu inicial, dá para testar os botões, ver o movimento e calibrar a mira para a sua TV.
+- Balance para bater ou arremessar, aponte para a bola para pegar e segure A para correr sozinho. No Ubuntu, falta liberar o acesso uma vez: o comando aparece na tela.
 
 ## Bom saber
 
@@ -37,7 +38,7 @@ Depois, troque o `link` do Taco Betis no arquivo `js/jogos.js` do Tito Games por
 - `js/itens.js`: tacos, bolas, garrafas, acessórios e preços
 - `js/roupas.js` e `js/boneco.js`: roupas e personagens
 - `js/regras.js`, `LINHA` e `PEGA`: a distância da linha do arremesso e o alcance da mão ao agarrar
-- `js/wii.js`: controle do Wii; em `js/regras.js`, `ADIANTA` acerta o tempo do balanço
+- `js/wii.js` e `js/wii-teste.js`: controle do Wii e a tela de teste. Não dependem do jogo; em `js/regras.js`, `ADIANTA` acerta o tempo do balanço
 - `js/rede.js`: salas e conexão; `controle.html`: o controle do celular
 - `css/telas.css`: menus, modo escuro e tela de carregando
 - `js/mapas/`: Rua 27 e Sítio do Netto
