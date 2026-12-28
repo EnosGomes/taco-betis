@@ -105,8 +105,8 @@
 <script type="module">
 /* cada etapa que termina empurra a bola para mais perto da garrafa */
 try {
-  let n = 22; carga(6); await import('three'); carga(23);
-  await Promise.all(['pecas', 'casas', 'texturas', 'boneco', 'som', 'capim', 'regras', 'controles', 'objetos', 'roupas', 'arena', 'itens', 'cofre', 'maos', 'rede', 'wii', 'wii-teste'].map(m => import(`./js/${m}.js`).then(() => carga(n++)))); carga(35);
+  let n = 21; carga(6); await import('three'); carga(23);
+  await Promise.all(['pecas', 'casas', 'texturas', 'boneco', 'som', 'capim', 'regras', 'controles', 'objetos', 'roupas', 'arena', 'itens', 'cofre', 'maos', 'rede', 'wii', 'wii-teste', 'estadio'].map(m => import(`./js/${m}.js`).then(() => carga(n++)))); carga(35);
   await import('./js/jogo.js');
 } catch (e) { console.error(e); const c = document.getElementById('carregando'); c.hidden = false; document.getElementById('cPct').hidden = true; document.getElementById('cTxt').textContent = 'O 3D não abriu neste aparelho. Atualize o navegador ou tente em outro.'; }
 </script>

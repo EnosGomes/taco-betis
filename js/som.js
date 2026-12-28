@@ -32,6 +32,11 @@ export const som = {
   uuh() { for (let i = 0; i < 4; i++) this.nota(430 + i * 40, 210 + i * 25, .55, .06, 'sawtooth', i * .4 - .6, i * .03); },
   /* ginásio: um murmúrio contínuo que sobe quando a jogada esquenta */
   ambiente(liga) { if (!ac) return; if (!liga) { amb?.s.stop(); amb = null; return; } if (amb) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = ruido; s.loop = true; f.type = 'bandpass'; f.frequency.value = 620; f.Q.value = .6; g.gain.value = .035; s.connect(f).connect(g).connect(saida); s.start(); amb = { s, g }; },
+  /* estádio: teclado de órgão, palmas e a festa do home run */
+  tecla(f, em, dur = .16, v = .07) { for (const [k, w] of [[1, 1], [2, .6], [3, .28], [4, .2]]) this.nota(f * k, f * k, dur, v * w, 'sine', .25, em); },
+  orgao() { const T = [[0, 4, 7, 12, 7, 12], [7, 7, 9, 7, 12, 11], [0, 0, 5, 4, 2, 7], [12, 11, 9, 7, 4, 7]], l = T[Math.random() * T.length | 0], R = [0, .17, .34, .55, .85, 1.05]; l.forEach((n, i) => this.tecla(262 * 2 ** (n / 12), R[i], i === 5 ? .55 : .17)); this.torcida(.3); },
+  palmas() { for (let q = 0; q < 2; q++) for (const e of [0, .42, .84, 1.05, 1.26]) for (let i = 0; i < 4; i++) this.chiado(1100 + Math.random() * 700, .06, .12, Math.random() * 1.6 - .8, q * 1.9 + e + Math.random() * .035); },
+  homerun() { this.torcida(1.3); this.sobe(.34, 5); [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => this.tecla(196 * 2 ** (n / 12), .25 + i * .09, i === 6 ? .9 : .14, .09)); for (let i = 0; i < 6; i++) { this.chiado(260, .5, .5, Math.random() - .5, .3 + i * .42); this.nota(110, 40, .35, .3, 'sine', 0, .3 + i * .42); } },
   sobe(v = .12, dur = 1.4) { if (!amb) return; const t = ac.currentTime, p = amb.g.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(v, t + .12); p.exponentialRampToValueAtTime(.035, t + dur); },
   bolada(f, pan = 0) { this.chiado(1500, .07, .6 + f * .3, pan); this.nota(240, 70, .16, .5, 'sine', pan); this.chiado(420, .12, .4, pan, .015); },
   agarrou(pan = 0) { this.chiado(800, .06, .5, pan); this.nota(180, 120, .08, .35, 'sine', pan); this.nota(620, 930, .12, .13, 'triangle', pan, .05); },

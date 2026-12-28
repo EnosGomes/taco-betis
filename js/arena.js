@@ -4,6 +4,7 @@ import { Molde, PECAS, semear, sorte } from './pecas.js';
 import { RUA, JEITO } from './casas.js';
 import { cachoFolhas, letreiro } from './texturas.js';
 import { capim } from './capim.js';
+import { estadio } from './estadio.js';
 const CEL = .5; export const RAIO = .34, vento = { value: 0 };
 /* peças novas, só desta brincadeira */
 const NOVAS = {
@@ -17,8 +18,9 @@ export class Arena {
     semear(1234); this.mapa = mapa; [this.W, this.D] = mapa.tamanho; this.blocos = []; this.pulos = []; this.toneis = []; this.postes = []; this.grupo = new THREE.Group(); cena.add(this.grupo);
     const geral = new Molde(), copas = []; for (const q of mapa.pecas) this.por(geral, q, copas);
     for (const c of mapa.chao) if (c[0] === 'agua') this.blocos.push(bl(c[1], c[2], c[3] * .82, c[4] * .82, 0, .1, false, true, { topo: Infinity }));
-    this.borda(geral, copas); geral.m.identity(); this.chao(geral, mat); const g = geral.malha(mat); this.grupo.add(g); this.fundo(mat, copas); this.folhas(copas, mat);
-    this.mato(leve); this.malhaCaminho(); this.sorteiaPortas();
+    if (mapa.fundo === 'estadio') { this.viva = estadio(this, geral, bl, leve); const g = geral.malha(mat); this.grupo.add(g); }
+    else { this.borda(geral, copas); geral.m.identity(); this.chao(geral, mat); const g = geral.malha(mat); this.grupo.add(g); this.fundo(mat, copas); this.folhas(copas, mat); this.mato(leve); }
+    this.malhaCaminho(); this.sorteiaPortas();
   }
   por(m, [nome, x, z, giro = 0, op = {}], copas) {
     const rot = giro * Math.PI / 180, co = Math.cos(rot), si = Math.sin(rot), nada = () => {}, f = NOVAS[nome] || PECAS[nome]; if (!f) throw new Error('Peça desconhecida: ' + nome);
@@ -112,6 +114,6 @@ export class Arena {
   reta(a, b) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / .2); for (let i = 0; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n; if (!this.livre[Math.floor((z + this.D / 2) / CEL) * this.nx + Math.floor((x + this.W / 2) / CEL)]) return false; } return true; }
   caminho(de, x, z) { const campo = this.campo(this.perto(x, z, this.geral)); let c = this.perto(de.x, de.z, campo); if (c < 0) return []; const l = [this.centro(c)]; while (campo[c] > 0 && l.length < 900) { let m = c; const i = c % this.nx, j = c / this.nx | 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const a = i + di, e = j + dj; if (a < 0 || e < 0 || a >= this.nx || e >= this.nz) continue; const n = e * this.nx + a; if (di && dj && (!this.livre[j * this.nx + a] || !this.livre[e * this.nx + i])) continue; if (campo[n] < campo[m]) m = n; } if (m === c) break; c = m; l.push(this.centro(c)); }
     const s = [l[0]]; let k = 0; while (k < l.length - 1) { let n = Math.min(l.length - 1, k + 40); while (n > k + 1 && !this.reta(l[k], l[n])) n--; s.push(l[n]); k = n; } return s; }
-  fim() { this.grupo.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.grupo.removeFromParent(); }
+  fim() { this.grupo.traverse(o => { o.geometry?.dispose(); if (this.viva && o.material) { o.material.map?.dispose(); o.material.emissiveMap?.dispose(); if (o.material.userData.meu) o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); }); this.grupo.removeFromParent(); }
 }
 const bl = (x, z, w, d, rot, h, anda, ve, o = {}) => ({ topo: o.topo ?? h, y0: o.y0 || 0, agua: o.agua || 0, x, z, hw: w / 2, hd: d / 2, co: Math.cos(rot), si: Math.sin(rot), h, anda, ve, R: Math.hypot(w, d) / 2 });

@@ -41,4 +41,5 @@ Depois, troque o `link` do Taco Betis no arquivo `js/jogos.js` do Tito Games por
 - `js/wii.js` e `js/wii-teste.js`: controle do Wii e a tela de teste. Não dependem do jogo; em `js/regras.js`, `ADIANTA` acerta o tempo do balanço
 - `js/rede.js`: salas e conexão; `controle.html`: o controle do celular
 - `css/telas.css`: menus, modo escuro e tela de carregando
-- `js/mapas/`: Rua 27 e Sítio do Netto
+- `js/mapas/`: Rua 27, Sítio do Netto e Estádio Diamante Azul
+- `js/estadio.js`: o estádio de beisebol (campo, arquibancada, torcida, telão, fogos) e o uniforme branco e azul, que só aparece nele
